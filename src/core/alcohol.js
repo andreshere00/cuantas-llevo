@@ -6,6 +6,13 @@ export const KCAL_PER_GRAM = 7.1;
 // g/L que se eliminan por hora. La media ronda 0,15; usamos algo menos para no quedarnos cortos.
 export const BURN = 0.12;
 export const FULL = 2; // g/L que equivalen al 100 % de borrachera
+/** Costumbre: cambia cuánto se nota (g/L para llegar al 100 %), nunca el alcohol en sangre. */
+export const HABITS = {
+  nada: { emoji: '🐣', name: 'No bebo nada', full: 1.5 },
+  ocasional: { emoji: '🍺', name: 'Bebedor ocasional', full: FULL },
+  rey: { emoji: '🎉', name: 'Rey de la borrachera', full: 2.5 },
+};
+export const STRONG = 1.5; // g/L a partir de los que siempre se avisa, sea cual sea la costumbre
 export const BODY = { hombre: 0.68, mujer: 0.55, media: 0.61 };
 
 const GLASS_ML = 330;
@@ -50,7 +57,8 @@ export function bacAt(drinks, t, profile) {
 export const peakBac = (drinks, profile) =>
   drinks.reduce((m, d) => Math.max(m, bacAt(drinks, d.t, profile)), 0);
 
-export const toPct = (bac) => Math.round((bac / FULL) * 100);
+export const fullOf = (profile) => HABITS[profile?.habit]?.full ?? FULL;
+export const toPct = (bac, profile) => Math.round((bac / fullOf(profile)) * 100);
 export const clearAt = (bac, t) => t + (bac / BURN) * HOUR;
 
 /** Puntos [t, %] para dibujar la curva: diente de sierra con un salto por bebida. */
@@ -59,18 +67,18 @@ export function curve(drinks, end, profile) {
   const pts = [];
   list.forEach((d, i) => {
     const before = bacAt(list.slice(0, i), d.t, profile);
-    if (before > 0 || i === 0) pts.push([d.t, (before / FULL) * 100]);
+    if (before > 0 || i === 0) pts.push([d.t, (before / fullOf(profile)) * 100]);
     else {
       const prev = list[i - 1];
       const zero = clearAt(bacAt(list.slice(0, i), prev.t, profile), prev.t);
       pts.push([zero, 0], [d.t, 0]);
     }
-    pts.push([d.t, (bacAt(list.slice(0, i + 1), d.t, profile) / FULL) * 100]);
+    pts.push([d.t, (bacAt(list.slice(0, i + 1), d.t, profile) / fullOf(profile)) * 100]);
   });
   if (list.length) {
     const last = list[list.length - 1].t;
     const stop = Math.min(end, clearAt(bacAt(list, last, profile), last));
-    if (stop > last) pts.push([stop, (bacAt(list, stop, profile) / FULL) * 100]);
+    if (stop > last) pts.push([stop, (bacAt(list, stop, profile) / fullOf(profile)) * 100]);
   }
   return pts;
 }

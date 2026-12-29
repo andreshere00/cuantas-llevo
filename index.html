@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,64 +11,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="¿Cuántas?">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/elsie-swash-caps-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <script>
-// Antes de pintar, para que no parpadee. Misma regla que themeAt en js/store.js.
-try { var t = JSON.parse(localStorage.getItem('cuantas-llevo:v1') || '{}').theme, h = new Date().getHours(); document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : h >= 8 && h < 20 ? 'light' : 'dark'; } catch (e) {}
+// Antes de pintar, para que no parpadee. Misma regla que themeAt en src/core/store.js.
+try { var t = JSON.parse(localStorage.getItem('cuantas-llevo:v1') || '{}').theme, h = new Date().getHours(); document.documentElement.classList.toggle('dark', !(t === 'light' || (t !== 'dark' && h >= 8 && h < 20))); } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/styles.css">
-<script type="module" src="js/app.js"></script>
 </head>
 <body>
-<div id="demo-bar" hidden><span>Datos de ejemplo</span><button type="button" data-act="demo-off">Salir</button></div>
-
-<main id="main">
-  <section id="v-noche" class="view" aria-labelledby="t-noche">
-    <div class="tank" id="tank">
-      <div id="lights" class="lights" aria-hidden="true"></div>
-      <div id="ball" class="ball-box" aria-hidden="true"></div>
-      <div class="liquid" aria-hidden="true">
-        <div class="tilt">
-          <svg class="wave back" viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 12q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V24H0Z"/></svg>
-          <svg class="wave" viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 12q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V24H0Z"/></svg>
-          <div class="body"></div>
-        </div>
-      </div>
-      <div class="marks" aria-hidden="true"><i style="--at:1">100</i><i style="--at:.75">75</i><i style="--at:.5">50</i><i style="--at:.25">25</i></div>
-      <div class="floater">
-        <p class="pct"><strong id="pct"></strong><span id="pct-label">de borrachera</span></p>
-        <div id="buddy" class="buddy"></div>
-      </div>
-      <div id="garland" class="garland-box" aria-hidden="true"></div>
-      <header class="tank-top">
-        <h1 id="t-noche">Llevas <strong id="total"></strong></h1>
-        <button type="button" class="round" data-act="profile" aria-label="Ajustes" id="btn-profile"></button>
-      </header>
-      <div class="facts" id="facts"></div>
-    </div>
-    <div class="log" id="log"></div>
-  </section>
-
-  <div class="page-garland" aria-hidden="true"></div>
-  <section id="v-historial" class="view page" hidden></section>
-  <section id="v-datos" class="view page" hidden></section>
-  <section id="v-detalle" class="view page" hidden></section>
-</main>
-
-<div class="dock">
-  <div class="adders" id="adders" role="group" aria-label="Apuntar una bebida"></div>
-  <nav aria-label="Secciones" id="nav"></nav>
-</div>
-
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<dialog id="sheet" class="sheet" aria-labelledby="sheet-title"></dialog>
-<dialog id="settings" class="sheet" aria-labelledby="settings-title"></dialog>
-<dialog id="share" class="sheet" aria-labelledby="share-title"></dialog>
+<div id="root"></div>
 <noscript>Esta app necesita JavaScript para funcionar.</noscript>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

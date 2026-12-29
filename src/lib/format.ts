@@ -1,0 +1,23 @@
+import { kcal } from '@/core/alcohol.js';
+import { TYPES, TYPE_ORDER } from '@/core/catalog.js';
+import { nightStart } from '@/core/store.js';
+import type { Kind, Night } from './state';
+
+export const HOUR = 3600e3;
+export const COLORS = { copa: '#dbfe87', birra: '#cec288', chupito: '#6f8695', level: '#ffe381' };
+export const ORDER = TYPE_ORDER as Kind[];
+
+export const nf = (n: number, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' } as any);
+export const hhmm = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+/** Lo que pasa antes de las 7 de la mañana pertenece a la noche anterior. */
+export const nightDay = (n: Night) => new Date(nightStart(n) - 7 * HOUR);
+export const fmtDay = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('es-ES', o);
+export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const longDay = (n: Night) => capital(fmtDay(nightDay(n), { weekday: 'long', day: 'numeric', month: 'long' }));
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const count = (n: Night | null, type: Kind) => n?.drinks.filter((d) => d.type === type).length ?? 0;
+export const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((x, y) => x + f(y), 0);
+export const calories = (n: Night) => sum(n.drinks, kcal);
+export const pctText = (p: number) => (p > 100 ? '+100%' : `${p}%`);
+export const maxLevel = (n: Night) => Math.max(0, ...n.drinks.map((d) => d.level ?? 0));
+export const breakdown = (n: Night) => ORDER.filter((t) => count(n, t)).map((t) => plural(count(n, t), TYPES[t].one, TYPES[t].many)).join(', ');

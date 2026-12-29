@@ -1,5 +1,5 @@
 import { DEFAULTS, KINDS, MIXERS, MAX_ICE, TYPE_ORDER, recipe, setExtras } from './catalog.js';
-import { BODY } from './alcohol.js';
+import { BODY, HABITS } from './alcohol.js';
 
 const KEY = 'cuantas-llevo:v1';
 const HOUR = 3600e3;
@@ -68,7 +68,7 @@ export function clean(raw) {
   // Como mucho una noche abierta, y siempre la última.
   nights.forEach((n, i) => { if (!n.end && i < nights.length - 1) n.end = lastEvent(n); });
   return {
-    profile: { kg: num(p.kg, 35, 220, 70), sex: has(BODY, p.sex) ? p.sex : 'media', set: p.set === true },
+    profile: { kg: num(p.kg, 35, 220, 70), sex: has(BODY, p.sex) ? p.sex : 'media', habit: has(HABITS, p.habit) ? p.habit : 'ocasional', set: p.set === true },
     last: Object.fromEntries(TYPE_ORDER.map((t) => [t, cleanConfig(t, raw?.last?.[t])])),
     theme: ['light', 'dark'].includes(raw?.theme) ? raw.theme : 'auto',
     extras,

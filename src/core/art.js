@@ -1,26 +1,8 @@
-// Dibujos SVG propios: iconos, vasos y el limón que refleja el nivel.
+// Dibujos SVG propios: vasos y el limón que refleja el nivel.
 import { KINDS, MIXERS } from './catalog.js';
 import { mixerMl } from './alcohol.js';
 
 let seq = 0;
-
-const ICONS = {
-  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
-  list: '<path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11"/>',
-  chart: '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  minus: '<path d="M5 12h14"/>',
-  close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  back: '<path d="m14.5 5-7 7 7 7"/>',
-  next: '<path d="m9.5 5 7 7-7 7"/>',
-  share: '<path d="M12 15V3.500M7.500 7.500 12 3l4.500 4.500M6 11.500H5v9h14v-9h-1"/>',
-  sliders: '<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>',
-  drop: '<path d="M12 3.500c3.5 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-10.500Z"/>',
-  trash: '<path d="M4.5 7h15M9.5 7V4.500h5V7M6.5 7l.8 12.500h9.400L17.5 7"/>',
-};
-export const icon = (name) =>
-  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
 
 const wheel = (cx, cy, r) => {
   const spokes = Array.from({ length: 8 }, (_, i) => {
@@ -117,7 +99,7 @@ export function garland(types = []) {
       <rect x="-3.5" y="-1" width="7" height="6" rx="1.5" fill="#6f8695"/>
       <path d="M-3.5 5C-8 9-8 21 0 21S8 9 3.5 5Z" fill="${c ?? 'var(--bulb, #2b59ab)'}"/>${c ? '<path d="M-3 10q-2 4 0 6" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round" fill="none"/>' : ''}</g>`;
   }).join('');
-  return `<svg class="garland" viewBox="0 0 390 66" aria-hidden="true"><path d="M-6 8C30 48 120 60 195 6C270 60 360 48 396 8" fill="none" stroke="#6f8695" stroke-width="2.5"/>${bulbs}</svg>`;
+  return `<svg class="garland" viewBox="0 0 390 74" aria-hidden="true"><path d="M-6 8C30 48 120 60 195 6C270 60 360 48 396 8" fill="none" stroke="#6f8695" stroke-width="2.5"/>${bulbs}</svg>`;
 }
 
 /** Bola de discoteca: teselas sobre meridianos, con brillo hacia la luz. */

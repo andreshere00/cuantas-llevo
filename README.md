@@ -6,6 +6,7 @@ App web para el móvil que cuenta lo que bebes en una noche y te enseña cómo v
 - **Cada copa a tu gusto**: ron cola, whisky cola, vodka limón, gin tonic, 20 cócteles y tus propios extras. Ajustas refresco, hielos, limón y lo cargada que va, y ves calorías, gramos de alcohol y cuánto te sube.
 - **Nivel tinkie winkie** del 1 al 10 con cada bebida.
 - **Historial y estadísticas**: curva de cada noche, bebidas por semana, a qué ritmo subes, días que sales y cómo te cargas los cubatas.
+- **Tu perfil**: 🐣 no bebo nada, 🍺 bebedor ocasional o 🎉 rey de la borrachera. Regula cuánto te sube el porcentaje con cada copa.
 - **Compartir**: una imagen en formato story con cómo vas, desde el menú de compartir del móvil o por WhatsApp, Telegram y X. Eliges qué se ve.
 - **Modo claro y oscuro**: cambia solo según la hora (claro de 8:00 a 20:00) o lo fijas en ajustes.
 
@@ -13,15 +14,18 @@ Los datos se guardan solo en el navegador del móvil. No hay servidor, cuentas n
 
 ## Publicarla en GitHub Pages
 
-En el repositorio: **Settings → Pages → Build and deployment → Deploy from a branch**, rama `main`, carpeta `/ (root)`. Es una web estática sin compilación.
+En el repositorio: **Settings → Pages → Build and deployment → Deploy from a branch**, rama `main`, carpeta `/docs`. Ahí está la web estática ya compilada.
 
-En cada cambio, sube `VERSION` en `sw.js` para que los móviles que ya la tienen instalada reciban la versión nueva.
+Después de cada cambio, ejecuta `npm run build` y sube también `docs/`. La versión de la caché se calcula sola, así que los móviles que ya la tienen instalada reciben la nueva.
 
 ## En local
 
 ```sh
-npm start   # http://localhost:8080
-npm test    # cálculos, recetas y guardado
+npm install
+npm run dev      # desarrollo
+npm test         # cálculos, recetas y guardado
+npm run build    # compila en docs/
+npm run preview  # sirve lo compilado
 ```
 
 ## Cómo se calcula
@@ -29,11 +33,13 @@ npm test    # cálculos, recetas y guardado
 - Gramos de alcohol: ml × graduación × 0,789.
 - Alcohol en sangre: fórmula de Widmark, gramos ÷ (peso × factor corporal), con factor 0,68 (hombre), 0,55 (mujer) o 0,61 (media).
 - Se eliminan 0,12 g/L por hora, algo por debajo de la media habitual de 0,15.
-- El 100% de borrachera equivale a 2 g/L.
+- El 100% de borrachera equivale a 1,5 g/L si no bebes nada, 2 g/L si eres ocasional y 2,5 g/L si eres el rey. Los g/L no cambian con el perfil, y los avisos de ir fuerte saltan siempre a partir de 1,5 g/L.
 - Calorías: 7,1 kcal por gramo de alcohol, más refresco y azúcar. Cuanto más hielo, menos refresco cabe.
 
 Son estimaciones. No sirven para decidir si puedes conducir ni como dato médico. Si has bebido, no conduzcas. Emergencias: 112.
 
 ## Créditos
 
-Tipografías [Elsie Swash Caps](https://fonts.google.com/specimen/Elsie+Swash+Caps) y [Montserrat](https://fonts.google.com/specimen/Montserrat), licencia SIL OFL (carpeta `fonts/`). Diseño revisado con las pautas de [Impeccable](https://github.com/pbakaus/impeccable).
+React, Vite y Tailwind CSS. Componentes de [shadcn/ui](https://ui.shadcn.com) (licencia MIT) adaptados al tema, con sus animaciones: tw-animate-css, Vaul, Sonner y Recharts.
+
+Tipografías [Elsie Swash Caps](https://fonts.google.com/specimen/Elsie+Swash+Caps) y [Montserrat](https://fonts.google.com/specimen/Montserrat), licencia SIL OFL (textos en `public/licenses/`). Diseño revisado con las pautas de [Impeccable](https://github.com/pbakaus/impeccable).

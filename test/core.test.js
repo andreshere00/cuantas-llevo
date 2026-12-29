@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacAt, clearAt, curve, grams, kcal, mixerMl, toPct } from '../js/alcohol.js';
-import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../js/catalog.js';
-import { autoClose, clean, demo, merge, openNight, themeAt } from '../js/store.js';
-import { shareText } from '../js/share.js';
+import { bacAt, clearAt, curve, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
+import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
+import { autoClose, clean, demo, merge, openNight, themeAt } from '../src/core/store.js';
+import { shareText } from '../src/core/share.js';
 
 const H = 3600e3;
 const p = { kg: 75, sex: 'hombre' };
@@ -97,4 +97,11 @@ test('texto para compartir: solo lo elegido y tono serio si vas fuerte', () => {
   assert.equal(shareText(n, { pct: true, level: true, kcal: true }, 'https://x.test/'), 'Llevo 3 esta noche: 2 copas, 1 chupito. Voy al 60% de borrachera y con un 6/10 de tinkie winkie. 500 kcal. ¿Y tú, cuántas llevas? https://x.test/');
   const quiet = shareText({ ...n, strong: true }, {});
   assert.ok(!/60%|kcal|tinkie/.test(quiet) && /no conduzca/.test(quiet));
+});
+test('la costumbre cambia el porcentaje, no el alcohol en sangre', () => {
+  const pct = (habit) => toPct(bacAt([copa()], 0, { ...p, habit }), { ...p, habit });
+  assert.ok(pct('nada') > pct('ocasional') && pct('ocasional') > pct('rey'));
+  assert.equal(bacAt([copa()], 0, { ...p, habit: 'nada' }), bacAt([copa()], 0, { ...p, habit: 'rey' }));
+  assert.equal(clean({ profile: { habit: 'raro' } }).profile.habit, 'ocasional');
+  assert.equal(clean({ profile: { habit: 'rey' } }).profile.habit, 'rey');
 });

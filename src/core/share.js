@@ -4,7 +4,7 @@ import { discoBall, garland, glass, lemon } from './art.js';
 const W = 1080, H = 1920;
 const LIME = '#dbfe87', JASMINE = '#ffe381', SLATE = '#6f8695', BLUE = '#1c448e', DEEP = '#102a5e', INK = '#081530', SOFT = '#cfdbea';
 
-/** n: { open, total, breakdown, pct, level, levelName, kcal, strong }; show: qué se enseña. */
+/** n: { open, total, breakdown, pct, pctValue, level, levelName, kcal, strong }; show: qué se enseña. */
 export function shareText(n, show, url = '') {
   const what = [show.pct && `al ${n.pct} de borrachera`, show.level && n.level && `con un ${n.level}/10 de tinkie winkie`].filter(Boolean).join(' y ');
   const s = [`${n.open ? 'Llevo' : n.total === 1 ? 'Cayó' : 'Cayeron'} ${n.total} esta noche: ${n.breakdown}.`];
@@ -25,9 +25,9 @@ function svgImage(markup, w, h, { color = '#fff', viewBox } = {}) {
 
 export async function shareCard(n, show) {
   const [bulbs, ball, face, ...glasses] = await Promise.all([
-    svgImage(garland(n.types), 1080, 183),
+    svgImage(garland(n.types), 1080, 205),
     svgImage(discoBall(), 190, 241),
-    svgImage(lemon(n.level ?? 0, true), 560, 560, { viewBox: '-40 -60 200 200' }),
+    svgImage(lemon(n.level || Math.min(10, Math.round((n.pctValue ?? 0) / 10)), true), 560, 560, { viewBox: '-40 -60 200 200' }),
     ...n.counts.map((c) => svgImage(glass(c.config), 125, 150)),
     document.fonts.load('900 100px "Elsie Swash"'), document.fonts.load('800 100px Montserrat'), document.fonts.load('600 40px Montserrat'),
   ]);

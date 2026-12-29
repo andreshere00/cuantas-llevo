@@ -1,12 +1,6 @@
-// Funciona sin cobertura. Sube VERSION en cada despliegue para que los móviles reciban los cambios.
-const VERSION = 'v1';
-const CACHE = `cuantas-llevo-${VERSION}`;
-const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
-  'js/app.js', 'js/art.js', 'js/alcohol.js', 'js/catalog.js', 'js/charts.js', 'js/share.js', 'js/store.js',
-  'fonts/montserrat-latin-wght-normal.woff2', 'fonts/montserrat-latin-ext-wght-normal.woff2', 'fonts/elsie-swash-caps-latin-900-normal.woff2',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-];
+// Funciona sin cobertura. Vite rellena versión y archivos al compilar.
+const CACHE = 'cuantas-llevo-f34e8e406e';
+const FILES = ["./","assets/Detail-DrPJpte5.js","assets/Stats-DXTqNmdn.js","assets/charts-DH9Rere1.js","assets/elsie-swash-caps-latin-900-normal-CkO2SaF2.woff2","assets/index-B7jedvgU.js","assets/index-BnfJkefg.css","assets/montserrat-latin-ext-wght-normal-CKXsySEY.woff2","assets/montserrat-latin-wght-normal-B5d5yhrU.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
