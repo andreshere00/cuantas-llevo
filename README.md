@@ -7,6 +7,7 @@ App web para el móvil que cuenta lo que bebes en una noche y te enseña cómo v
 - **Nivel tinkie winkie** del 1 al 10 con cada bebida.
 - **Historial y estadísticas**: curva de cada noche, bebidas por semana, a qué ritmo subes, días que sales y cómo te cargas los cubatas.
 - **Tu perfil**: 🐣 no bebo nada, 🍺 bebedor ocasional o 🎉 rey de la borrachera. Regula cuánto te sube el porcentaje con cada copa.
+- **Ajustes ordenados**: perfil, cómo vas hoy y modo claro u oscuro, cada uno con lo que tienes puesto a la vista.
 - **¿Cómo llegas hoy?**: comida y sueño de cada noche, y regla si el perfil es «Mujer», que suben o bajan el porcentaje.
 - **Agua, tentempiés y pitis**: un toque en la barra de abajo. Picar algo hace que lo siguiente te suba menos y cada piti suma un poco.
 - **Objetivo de agua**: vasos y litros, con el objetivo de uno por bebida.

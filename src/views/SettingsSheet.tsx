@@ -1,15 +1,34 @@
-import { Trash2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { SunMoon, Trash2, User, Utensils, X } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { BURN, HABITS } from '@/core/alcohol.js';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DrawerFooter } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import { nf } from '@/lib/format';
-import { S, canInstall, commit, exportData, importData, install, setTheme, themePref, wipe } from '@/lib/state';
+import { countsText, howText, nf, pctText } from '@/lib/format';
+import { S, canInstall, commit, current, exportData, howNow, importData, install, openNight, setTheme, themePref, wipe } from '@/lib/state';
 import { Choices, Field, Fine, Stepper } from '@/parts';
+import { HowFields } from './HowSheet';
 import { Sheet } from './Sheet';
+
+const SEXES = [['hombre', 'Hombre'], ['mujer', 'Mujer'], ['media', 'Media']] as [string, string][];
+const THEMES = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']] as [string, string][];
+const nameOf = (list: [string, string][], id: string) => list.find(([k]) => k === id)![1];
+
+/** Apartado plegable: el nombre y, debajo, lo que hay puesto ahora. */
+function Section({ id, icon, title, now, children }: { id: string; icon: ReactNode; title: string; now: string; children: ReactNode }) {
+  return (
+    <AccordionItem value={id}>
+      <AccordionTrigger className="min-h-[68px] [&>svg]:size-6 [&>svg]:shrink-0">
+        {icon}
+        <span className="min-w-0 flex-1"><span className="block text-lg leading-snug font-bold">{title}</span><span className="block text-sm text-muted-foreground">{now}</span></span>
+      </AccordionTrigger>
+      <AccordionContent>{children}</AccordionContent>
+    </AccordionItem>
+  );
+}
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = S().profile;
@@ -23,11 +42,17 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
     setText(String(n));
     set({ kg: n });
   };
-  const done = () => { setKg(kg); onClose(); };
+  // Sin perfil puesto se abre por ahí; si no, los tres apartados a la vista.
+  const [shown, setShown] = useState<string[]>(p.set ? [] : ['perfil']);
+  const done = () => { if (shown.includes('perfil') || Number(kg) !== p.kg) setKg(kg); onClose(); };
+  const how = howNow();
+  const n = openNight();
+  const extra = n ? countsText({ waters: n.waters.length, snacks: n.snacks.length, smokes: n.smokes.length }) : '';
   return (
     <Sheet open={open} onClose={onClose} title="Ajustes" footer={<DrawerFooter><Button size="lg" className="flex-1" onClick={done}>Guardar</Button></DrawerFooter>}>
-      <h3 className="mt-3 text-lg">Tu perfil</h3>
-      <Field className="mt-3" label="¿Cuánto bebes normalmente?">
+      <Accordion type="multiple" value={shown} onValueChange={setShown}>
+      <Section id="perfil" icon={<User />} title="Tu perfil" now={`${HABITS[p.habit].emoji} ${HABITS[p.habit].name}, ${p.kg} kg${p.sex === 'media' ? '' : `, ${nameOf(SEXES, p.sex).toLowerCase()}`}`}>
+      <Field className="mt-1" label="¿Cuánto bebes normalmente?">
         <Choices label="Costumbre" grid={3} value={p.habit} onChange={(habit) => set({ habit })}
           className="[&_button]:min-h-[84px] [&_button]:gap-1 [&_button]:text-[.8125rem] [&_button]:tracking-normal"
           options={Object.entries(HABITS).map(([id, h]) => [id, <><span aria-hidden="true" className="block text-[1.625rem] leading-tight">{h.emoji}</span>{h.name}</>])} />
@@ -41,9 +66,19 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         </Stepper>
       </div>
       <Field label="Cuerpo para el cálculo">
-        <Choices label="Cuerpo" grid={3} options={[['hombre', 'Hombre'], ['mujer', 'Mujer'], ['media', 'Media']]} value={p.sex} onChange={(sex) => set({ sex })} />
+        <Choices label="Cuerpo" grid={3} options={SEXES} value={p.sex} onChange={(sex) => set({ sex })} />
         <Fine>El alcohol se reparte distinto según el peso y el agua del cuerpo. Con «Media» usamos un valor intermedio.</Fine>
       </Field>
+      </Section>
+      <Section id="hoy" icon={<Utensils />} title="Cómo vas hoy" now={how ? howText(how, p.sex) : `Comida${p.sex === 'mujer' ? ', sueño y regla' : ' y sueño'}, sin poner`}>
+        {n && <p className="mb-3">Ahora vas al <b>{pctText(current().pct)}</b> de borrachera{extra && <>, con {extra.replace(/, ([^,]*)$/, ' y $1')}</>}.</p>}
+        <HowFields />
+      </Section>
+      <Section id="tema" icon={<SunMoon />} title="Modo claro u oscuro" now={nameOf(THEMES, themePref())}>
+        <Choices label="Apariencia" grid={3} className="tiny:[&_button]:text-[.8125rem] tiny:[&_button]:tracking-normal" options={THEMES} value={themePref()} onChange={setTheme} />
+        <Fine>En automático es claro de 8:00 a 20:00 y oscuro por la noche.</Fine>
+      </Section>
+      </Accordion>
       {extras.length > 0 && <>
         <h3 className="mt-6 mb-2">Tus extras</h3>
         <ul className="divide-y">{extras.map((x) => (
@@ -52,11 +87,6 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
             <Button variant="ghost" size="icon" aria-label={`Quitar ${x.name}`} onClick={() => { x.hidden = true; commit(); }}><X /></Button>
           </li>))}</ul>
       </>}
-      <h3 className="mt-8 text-lg">La app</h3>
-      <Field className="mt-3" label="Apariencia">
-        <Choices label="Apariencia" grid={3} options={[['auto', 'Automática'], ['light', 'Clara'], ['dark', 'Oscura']]} value={themePref()} onChange={setTheme} />
-        <Fine>En automático es clara de 8:00 a 20:00 y oscura por la noche.</Fine>
-      </Field>
       {!standalone && <>
         <h3 className="mt-6">Ponla en tu pantalla de inicio</h3>
         <Fine>{canInstall() ? 'Se abre como una app y funciona sin cobertura.' : 'En iPhone: Compartir y «Añadir a pantalla de inicio». En Android: menú del navegador e «Instalar». Así funciona sin cobertura y el móvil no borra tu historial.'}</Fine>

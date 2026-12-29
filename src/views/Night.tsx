@@ -1,4 +1,4 @@
-import { ChevronRight, ListPlus, Moon, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
+import { ChevronRight, ListPlus, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User, Utensils } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { HABITS, MAX_PCT, SNACK, clearAt, factorOf, smokeBy } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
@@ -177,7 +177,7 @@ export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }
           </Button>
         )}
         <Button variant="secondary" className="mb-2 h-auto min-h-14 w-full justify-start gap-3 px-3.5 py-2.5 text-left font-medium whitespace-normal" onClick={onHow}>
-          <Moon /><span className="flex-1"><b className="block">¿Cómo llegas hoy?</b><span className="text-[.8125rem]">{how ? `${howText(how, p.sex)}: te sube ${effectText(factorOf(bodyNow()))}` : `${p.sex === 'mujer' ? 'Comida, sueño o regla' : 'Comida y sueño'} cambian cuánto te sube`}</span></span><ChevronRight />
+          <Utensils /><span className="flex-1"><b className="block">¿Cómo llegas hoy?</b><span className="text-[.8125rem]">{how ? `${howText(how, p.sex)}: te sube ${effectText(factorOf(bodyNow()))}` : `${p.sex === 'mujer' ? 'Comida, sueño o regla' : 'Comida y sueño'} cambian cuánto te sube`}</span></span><ChevronRight />
         </Button>
         {n && (
           <Card className="mb-2 gap-2 rounded-2xl px-3.5 py-3">
