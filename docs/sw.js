@@ -1,6 +1,6 @@
 // Funciona sin cobertura. Vite rellena versión y archivos al compilar.
-const CACHE = 'cuantas-llevo-9eb2453959';
-const FILES = ["./","assets/Detail-CULLObY4.js","assets/Stats-BQlJQSHj.js","assets/charts-C8xnCfQa.js","assets/elsie-swash-caps-latin-900-normal-CkO2SaF2.woff2","assets/index-CwhmXmDP.css","assets/index-figSc_eX.js","assets/montserrat-latin-ext-wght-normal-CKXsySEY.woff2","assets/montserrat-latin-wght-normal-B5d5yhrU.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"];
+const CACHE = 'cuantas-llevo-5f03ffe966';
+const FILES = ["./","assets/Detail-B21lA29c.js","assets/Stats-DRu2fLEh.js","assets/charts-Ch4_4fcv.js","assets/elsie-swash-caps-latin-900-normal-CkO2SaF2.woff2","assets/index-DuIlAZ5w.css","assets/index-c1HjACf9.js","assets/montserrat-latin-ext-wght-normal-CKXsySEY.woff2","assets/montserrat-latin-wght-normal-B5d5yhrU.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
