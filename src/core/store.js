@@ -118,6 +118,12 @@ export function hangoverDue(state, now = Date.now()) {
   return since >= 6 * HOUR && since < 72 * HOUR ? n : null;
 }
 
+/** Reparte varias bebidas entre `start` y `now`, alternando tipos. `groups`: una lista por tipo. */
+export function spread(groups, start, now) {
+  const mixed = groups.flatMap((g) => g.map((d, i) => ({ d, at: (i + 0.5) / g.length }))).sort((a, b) => a.at - b.at);
+  return mixed.map(({ d }, i) => ({ id: uid(), ...d, t: Math.round(start + ((now - start) * i) / mixed.length), level: null }));
+}
+
 /** Cierra sola la noche si llevas 8 h sin apuntar nada. */
 export function autoClose(state, now = Date.now()) {
   const n = openNight(state);

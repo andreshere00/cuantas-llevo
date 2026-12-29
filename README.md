@@ -10,6 +10,8 @@ App web para el móvil que cuenta lo que bebes en una noche y te enseña cómo v
 - **¿Cómo llegas hoy?**: comida y sueño de cada noche, y regla si el perfil es «Mujer», que suben o bajan el porcentaje.
 - **Agua**: vasos y litros, con el objetivo de uno por bebida.
 - **Resaca**: al día siguiente la app te pregunta cuánta tienes, y las estadísticas la cruzan con lo que bebiste y el agua.
+- **Apuntar varias de golpe**: si se te ha olvidado ir apuntando, sumas cuántas de cada y se reparten desde que empezaste.
+- **Si te equivocas**: borra lo último, corrige cualquier bebida o empieza la noche de nuevo. Todo se puede deshacer.
 - **Compartir**: una imagen en formato story con cómo vas, desde el menú de compartir del móvil o por WhatsApp, Telegram y X. Eliges qué se ve.
 - **Modo claro y oscuro**: cambia solo según la hora (claro de 8:00 a 20:00) o lo fijas en ajustes.
 

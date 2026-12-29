@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
 import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
-import { autoClose, clean, demo, hangoverDue, howAt, merge, openNight, themeAt } from '../src/core/store.js';
+import { autoClose, clean, demo, hangoverDue, howAt, merge, openNight, spread, themeAt } from '../src/core/store.js';
 import { shareText } from '../src/core/share.js';
 
 const H = 3600e3;
@@ -133,4 +133,13 @@ test('la resaca se pregunta al día siguiente y una sola vez', () => {
   assert.equal(clean(JSON.parse(JSON.stringify(s))).nights[0].hangover, 0);
   assert.equal(clean({ nights: [{ id: 'a', drinks: [copa(1)], hangover: 99 }] }).nights[0].hangover, 4);
   assert.equal(clean({ nights: [{ id: 'a', drinks: [copa(1)], hangover: '<b>' }] }).nights[0].hangover, null);
+});
+test('varias de golpe: se reparten en orden, sin pasar de ahora y alternando tipos', () => {
+  const b = { type: 'birra', kind: 'cerveza', ml: 200 };
+  const out = spread([[copa(), copa()], [b, b], []], 0, 4 * H);
+  assert.deepEqual(out.map((d) => d.t), [0, H, 2 * H, 3 * H]);
+  assert.deepEqual(out.map((d) => d.type), ['copa', 'birra', 'copa', 'birra']);
+  assert.equal(new Set(out.map((d) => d.id)).size, 4);
+  assert.ok(spread([[copa()], [b]], 7, 7).every((d) => d.t === 7));
+  assert.deepEqual(spread([[], []], 0, H), []);
 });

@@ -1,14 +1,15 @@
-import { ChevronRight, Droplet, Moon, Plus, Share2, SlidersHorizontal, User } from 'lucide-react';
+import { ChevronRight, Droplet, ListPlus, Moon, Plus, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
-import { toast } from 'sonner';
 import { HABITS, clearAt, factorOf } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
-import { TYPES } from '@/core/catalog.js';
+import { TYPES, describe } from '@/core/catalog.js';
+import { lastEvent } from '@/core/store.js';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { ORDER, count, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
-import { S, bodyNow, commit, current, ensureNight, hangoverDue, howNow, openNight, undoable, type Drink, type Kind, type Night } from '@/lib/state';
+import { ORDER, breakdown, count, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
+import { S, bodyNow, commit, current, dropIfEmpty, ensureNight, hangoverDue, howNow, openNight, undoToast, undoable, type Drink, type Kind, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 import { Art, Glass, Lemon, LogList } from '@/parts';
 
@@ -97,7 +98,7 @@ export function Adders({ onAdd }: { onAdd: (t: Kind) => void }) {
   );
 }
 
-export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
+export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onBatch: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
   const n = openNight();
   const { strong } = current();
   const p = S().profile;
@@ -109,11 +110,19 @@ export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }
   const drinks = n?.drinks.length ?? 0;
   const glasses = n?.waters.length ?? 0;
   const left = drinks - glasses;
+  const undoLast = () => {
+    const d = n!.drinks.findLast((x) => x.t === lastEvent(n!));
+    undoable(`${d ? describe(d) : 'Agua'}: fuera`, () => {
+      if (d) n!.drinks.splice(n!.drinks.indexOf(d), 1); else n!.waters.splice(n!.waters.indexOf(lastEvent(n!)), 1);
+      dropIfEmpty(n!);
+    });
+  };
+  const restart = () => undoable('Noche a cero', () => { S().nights.splice(S().nights.indexOf(n!), 1); });
   const finish = () => {
     n!.end = Date.now();
     commit();
     location.hash = `n/${n!.id}`;
-    toast('Noche guardada', { action: { label: 'Deshacer', onClick: () => { n!.end = null; commit(); location.hash = 'noche'; } } });
+    undoToast('Noche guardada', () => { n!.end = null; commit(); location.hash = 'noche'; });
   };
   return (
     <>
@@ -128,6 +137,20 @@ export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }
           <h2 className="mr-auto">Registro</h2>
           {!!n?.drinks.length && <Button variant="ghost" className="px-2.5" onClick={() => onShare(n)}><Share2 /><span className="tiny:sr-only">Compartir</span></Button>}
           <Button variant="ghost" className="px-2.5" onClick={water}><Droplet />Un agua</Button>
+        </div>
+        <div className="mb-3 grid grid-cols-2 gap-2 [&>button]:px-2 [&>button]:text-[.8125rem] [&>button]:tracking-normal">
+          <Button variant="secondary" className="col-span-2" onClick={onBatch}><ListPlus />Apuntar varias de golpe</Button>
+          {n && <>
+            <Button variant="secondary" onClick={undoLast}><Undo2 className="tiny:hidden" />Borrar lo último</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild><Button variant="secondary"><RotateCcw className="tiny:hidden" />Empezar de nuevo</Button></AlertDialogTrigger>
+              <AlertDialogContent size="sm" className="rounded-[22px] border-0 shadow-lift">
+                <AlertDialogHeader><AlertDialogTitle className="font-title text-2xl">¿Empezar de nuevo?</AlertDialogTitle>
+                  <AlertDialogDescription>Se borra lo de esta noche: {[breakdown(n), glasses && plural(glasses, 'vaso de agua', 'vasos de agua')].filter(Boolean).join(', ')}. Tu historial se queda como está.</AlertDialogDescription></AlertDialogHeader>
+                <AlertDialogFooter><AlertDialogCancel variant="secondary">Cancelar</AlertDialogCancel><AlertDialogAction onClick={restart}>Borrar</AlertDialogAction></AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>}
         </div>
         {strong && (
           <Card role="note" className="mb-3 animate-in gap-1.5 rounded-2xl bg-jasmine px-4 py-3.5 text-ink duration-500 ease-out-expo fade-in zoom-in-95">

@@ -28,7 +28,9 @@ export function useApp() {
   return S();
 }
 
+let edits = 0;
 export function commit() {
+  edits++;
   toast.dismiss(); // un «Deshacer» anterior ya no vale: se llevaría también este cambio
   if (!demo && !store.save(state)) toast('No se ha podido guardar. Libera espacio o sal del modo privado.');
   bump();
@@ -36,13 +38,19 @@ export function commit() {
 export function startDemo() { toast.dismiss(); demo = store.demo() as State; bump(); }
 export function stopDemo() { toast.dismiss(); demo = null; setExtras(state.extras); bump(); }
 
+/** Aviso con «Deshacer». Caduca con cualquier cambio posterior, para no llevárselo por delante. */
+export function undoToast(text: string, restore: () => void) {
+  const mine = edits;
+  toast(text, { action: { label: 'Deshacer', onClick: () => { if (mine === edits) restore(); } } });
+}
+
 /** Copia de las noches para que el aviso pueda deshacer el cambio. */
 export function undoable(text: string, change: () => void) {
   const before = structuredClone(S().nights);
   const hash = location.hash;
   change();
   commit();
-  toast(text, { action: { label: 'Deshacer', onClick: () => { S().nights = before; commit(); location.hash = hash; } } });
+  undoToast(text, () => { S().nights = before; commit(); location.hash = hash; });
 }
 
 /* ---------- tema ---------- */
@@ -85,6 +93,21 @@ export function addDrink(type: Kind) {
   commit();
   return { night: n, drink: d };
 }
+/** Hora desde la que se reparten: nunca antes de que acabase la noche anterior. */
+export function batchStart(ago: number) {
+  const prev = S().nights.findLast((n) => n.end);
+  return Math.min(Date.now(), Math.max(Date.now() - ago, prev ? store.lastEvent(prev) + 60e3 : 0));
+}
+export function addMany(drinks: Drink[], waters: number, ago: number) {
+  const now = Date.now();
+  const start = batchStart(ago);
+  undoable(`Apuntado: ${[drinks.length && `${drinks.length} de golpe`, waters && `${waters} de agua`].filter(Boolean).join(' y ')}`, () => {
+    const n = ensureNight();
+    n.drinks = [...n.drinks, ...drinks].sort((a, b) => a.t - b.t);
+    // El milisegundo de más evita dos vasos con la misma hora.
+    n.waters = [...n.waters, ...Array.from({ length: waters }, (_, i) => Math.round(start + ((now - start) * i) / waters) + i)].sort((a, b) => a - b);
+  });
+}
 export function remember(d: Drink) {
   const { id: _i, t: _t, level: _l, type, ...conf } = d;
   S().last[type] = conf;
@@ -123,7 +146,7 @@ export function wipe() {
   const before = structuredClone(state);
   state = store.clean({ profile: state.profile, theme: state.theme }) as State;
   commit();
-  toast('Todo borrado', { action: { label: 'Deshacer', onClick: () => { state = store.clean(before) as State; commit(); } } });
+  undoToast('Todo borrado', () => { state = store.clean(before) as State; commit(); });
 }
 
 /* ---------- reloj, pestañas y ruta ---------- */
