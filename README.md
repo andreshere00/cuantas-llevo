@@ -10,6 +10,7 @@ App web para el móvil que cuenta lo que bebes en una noche y te enseña cómo v
 - **Ajustes ordenados**: perfil, cómo vas hoy y modo claro u oscuro, cada uno con lo que tienes puesto a la vista. Los enlaces a GitHub y para dar una estrella al repositorio salen aquí y al compartir.
 - **¿Cómo llegas hoy?**: comida y sueño de cada noche, y regla si el perfil es «Mujer», que suben o bajan el porcentaje.
 - **Agua, tentempiés y pitis**: un toque en la barra de abajo. Picar algo hace que lo siguiente te suba menos y cada piti suma un poco.
+- **Tinkie winkie con reloj**: en cada bebida la app te sugiere un nivel según tu porcentaje y tú puedes poner otro. La cara del limón parte de tu última nota y baja según pasan las horas; el registro guarda lo que pusiste.
 - **Objetivo de agua**: vasos y litros, con el objetivo de uno por bebida.
 - **Resaca**: al día siguiente la app te pregunta cuánta tienes, y las estadísticas la cruzan con lo que bebiste y el agua.
 - **Apuntar varias de golpe**: si se te ha olvidado ir apuntando, sumas cuántas de cada y se apuntan a una cada 30 minutos hasta ahora, o repartidas entre las horas que pongas.

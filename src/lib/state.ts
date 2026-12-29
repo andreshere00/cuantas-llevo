@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
-import { bacAt, isStrong, kcal, pctAt } from '@/core/alcohol.js';
+import { bacAt, isStrong, kcal, moodNow, pctAt } from '@/core/alcohol.js';
 import { setExtras } from '@/core/catalog.js';
 import { createHistory } from '@/core/history.js';
 import { countsText } from '@/lib/format';
@@ -151,9 +151,10 @@ export function current() {
   const bac = bacAt(store.carried(S(), now), now, S().profile);
   const body = bodyNow();
   const pct = pctAt(store.carried(S(), now), now, body);
-  const level = n?.drinks.findLast((d) => d.level)?.level ?? 0;
-  // Sin nivel marcado, la cara del limón sale de la estimación.
-  const face = level || Math.min(10, Math.round(pct / 10));
+  const noted = n?.drinks.findLast((d) => d.level);
+  const level = noted?.level ?? 0;
+  // La cara del limón es tu última nota corregida con el tiempo; sin nota, sale de la estimación.
+  const face = moodNow(level, noted ? pctAt(store.carried(S(), noted.t), noted.t, body) : 0, pct);
   return { now, n, bac, pct, level, face, total: n?.drinks.length ?? 0, kcal: n ? n.drinks.reduce((a, d) => a + kcal(d), 0) : 0, strong: isStrong(pct, bac, body, level) };
 }
 

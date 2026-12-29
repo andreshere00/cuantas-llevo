@@ -19,9 +19,9 @@ function summary(n: Night) {
   const pool = carried(S(), start).filter((d) => d.t < start || n.drinks.includes(d));
   const bac = open ? current().bac : Math.max(...n.drinks.map((d) => bacAt(pool, d.t, p)));
   const pct = open ? current().pct : Math.max(...n.drinks.map((d) => pctAt(pool, d.t, p)));
-  const level = (open ? n.drinks.findLast((d) => d.level)?.level : maxLevel(n)) || null;
+  const level = (open ? current().level : maxLevel(n)) || null;
   return {
-    open, level, pctValue: pct, pct: pctText(pct), total: n.drinks.length, types: n.drinks.map((d) => d.type), breakdown: breakdown(n),
+    open, level: open && level ? current().face || null : level, pctValue: pct, pct: pctText(pct), total: n.drinks.length, types: n.drinks.map((d) => d.type), breakdown: breakdown(n),
     kcal: nf(calories(n)), date: longDay(n), strong: isStrong(pct, bac, p, level),
     counts: ORDER.map((t) => ({ count: count(n, t), label: TYPES[t].label, color: t === 'chupito' ? '#cfdbea' : COLORS[t], config: n.drinks.findLast((d) => d.type === t) ?? { type: t, ...S().last[t] } })),
   };

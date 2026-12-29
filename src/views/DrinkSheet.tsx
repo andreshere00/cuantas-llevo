@@ -1,8 +1,8 @@
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { grams, kcal, pctOf } from '@/core/alcohol.js';
+import { grams, kcal, levelFor, pctAt, pctOf, pctText } from '@/core/alcohol.js';
 import { COCKTAILS, KINDS, LEVELS, MAX_ICE, MIXERS, PRESETS, describe, loadOf, recipe, setExtras, sizesFor } from '@/core/catalog.js';
-import { cleanExtra, lastEvent } from '@/core/store.js';
+import { carried, cleanExtra, lastEvent } from '@/core/store.js';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
@@ -95,18 +95,21 @@ function What({ d, change }: { d: Drink; change: Change }) {
   );
 }
 
-function Mood({ d, change }: { d: Drink; change: Change }) {
+function Mood({ d, night, change }: { d: Drink; night: Night; change: Change }) {
+  // La sugerencia cuenta el tiempo: sale del porcentaje que llevabas al tomar esta bebida.
+  const pct = pctAt(carried(S(), d.t), d.t, bodyOf(night));
+  const idea = d.level ? 0 : levelFor(pct);
   return (
     <Field hideLabel label="¿Cómo de tinkie winkie vas?">
       <div className="mb-2.5 flex items-center gap-3">
-        <div key={d.level} className="animate-in duration-400 ease-out-expo fade-in zoom-in-50 spin-in-12"><Lemon level={d.level ?? 0} className="w-[54px]" /></div>
+        <div key={d.level} className="animate-in duration-400 ease-out-expo fade-in zoom-in-50 spin-in-12"><Lemon level={d.level ?? idea} className="w-[54px]" /></div>
         <p className="leading-[1.3] font-bold"><span aria-hidden="true">¿Cómo de tinkie winkie vas?</span>
-          <strong key={d.level} aria-live="polite" className="block animate-in font-semibold text-ring duration-300 fade-in slide-in-from-left-2">{d.level ? LEVELS[d.level] : 'Del 1 al 10, sin mentir'}</strong></p>
+          <strong key={d.level} aria-live="polite" className="block animate-in font-semibold text-ring duration-300 fade-in slide-in-from-left-2">{d.level ? LEVELS[d.level] : idea ? `Vas al ${pctText(pct)}: yo diría un ${idea}. Tócalo o pon otro.` : 'Del 1 al 10, sin mentir'}</strong></p>
       </div>
       <ToggleGroup type="single" aria-label="Nivel tinkie winkie" variant="chip" size="touch" spacing={2} className="grid w-full grid-cols-5 gap-2" value={String(d.level ?? '')}
         onValueChange={(v) => { if (!v) return; navigator.vibrate?.(8 + Number(v) * 3); change((x) => { x.level = Number(v); }); }}>
         {LEVELS.slice(1).map((l, i) => (
-          <ToggleGroupItem key={l} value={String(i + 1)} aria-label={`${i + 1}, ${l}`} className="h-[52px] px-0 text-[1.375rem] font-extrabold data-[state=on]:scale-[1.08] data-[state=on]:bg-jasmine data-[state=on]:text-ink data-[state=on]:shadow-lift data-[state=on]:hover:bg-jasmine data-[state=on]:hover:text-ink">{i + 1}</ToggleGroupItem>
+          <ToggleGroupItem key={l} value={String(i + 1)} aria-label={`${i + 1}, ${l}${i + 1 === idea ? ' (sugerido)' : ''}`} data-idea={i + 1 === idea || undefined} className="data-[idea]:outline-2 data-[idea]:outline-ring data-[idea]:outline-dashed data-[idea]:-outline-offset-4 h-[52px] px-0 text-[1.375rem] font-extrabold data-[state=on]:scale-[1.08] data-[state=on]:bg-jasmine data-[state=on]:text-ink data-[state=on]:shadow-lift data-[state=on]:hover:bg-jasmine data-[state=on]:hover:text-ink">{i + 1}</ToggleGroupItem>
         ))}
       </ToggleGroup>
     </Field>
@@ -172,7 +175,7 @@ export function DrinkSheet({ open, night, drink: d, onClose }: { open: boolean; 
       </DrawerFooter>
     }>
       <What d={d} change={change} />
-      <Mood d={d} change={change} />
+      <Mood d={d} night={night} change={change} />
       <Size d={d} change={change} />
       {d.type === 'copa' && (
         <div className="mt-[18px] flex gap-8">

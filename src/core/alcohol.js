@@ -89,6 +89,11 @@ export const peakPct = (drinks, body) => drinks.reduce((m, d) => Math.max(m, pct
 export const pctOf = (d, body) => Math.round((rise(d, body) * snackBy(d, body) * 100) / fullOf(body));
 /** Ir fuerte: el tentempié no quita el aviso. */
 export const isStrong = (pct, bac, body, level) => (level ?? 0) >= 9 || bac >= STRONG || Math.max(pct, toPct(bac, body)) >= 75;
+/** Nivel tinkie winkie (1 a 10) que corresponde a un porcentaje; 0 si ya no queda nada. */
+export const levelFor = (pct) => (pct > 0 ? Math.min(10, Math.max(1, Math.round(pct / 10))) : 0);
+/** Cómo vas ahora: tu última nota, movida lo que haya cambiado el porcentaje desde que la pusiste. */
+export const moodNow = (level, pctThen, pctNow) =>
+  (!level || pctNow <= 0 ? levelFor(pctNow) : Math.min(10, Math.max(1, level + Math.round((pctNow - pctThen) / 10))));
 export const pctText = (p) => (p > MAX_PCT ? `+${MAX_PCT}%` : `${p}%`);
 export const clearAt = (bac, t) => t + (bac / BURN) * HOUR;
 

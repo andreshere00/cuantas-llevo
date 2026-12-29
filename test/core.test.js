@@ -1,7 +1,7 @@
 import { createHistory } from '../src/core/history.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacAt, clearAt, curve, factorOf, grams, kcal, isStrong, mixerMl, pctAt, pctOf, pctText, toPct } from '../src/core/alcohol.js';
+import { bacAt, clearAt, curve, factorOf, grams, kcal, isStrong, levelFor, mixerMl, moodNow, pctAt, pctOf, pctText, toPct } from '../src/core/alcohol.js';
 import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
 import { autoClose, clean, demo, hangoverDue, howAt, merge, lastTime, openNight, spread, themeAt } from '../src/core/store.js';
 import { shareText } from '../src/core/share.js';
@@ -193,4 +193,13 @@ test('tentempiés y pitis se guardan y las noches viejas siguen valiendo', () =>
   const n = clean({ nights: [{ drinks: [copa(5)], waters: [7], end: 9 }, { drinks: [], smokes: [30, 'x', 20], snacks: '<b>' }] }).nights;
   assert.deepEqual([n[0].snacks, n[0].smokes, n[0].waters], [[], [], [7]]);
   assert.deepEqual([n[1].smokes, n[1].snacks], [[20, 30], []]);
+});
+test('el tinkie winkie sugerido y la cara cuentan el paso del tiempo', () => {
+  assert.deepEqual([0, 3, 61, 250].map(levelFor), [0, 1, 6, 10]);
+  assert.equal(moodNow(8, 60, 60), 8);
+  assert.equal(moodNow(8, 60, 30), 5);
+  assert.equal(moodNow(3, 60, 80), 5);
+  assert.equal(moodNow(2, 60, 10), 1);
+  assert.equal(moodNow(9, 60, 0), 0);
+  assert.equal(moodNow(0, 0, 44), 4);
 });
