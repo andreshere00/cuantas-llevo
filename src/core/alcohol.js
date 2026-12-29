@@ -12,6 +12,17 @@ export const HABITS = {
   ocasional: { emoji: '🍺', name: 'Bebedor ocasional', full: FULL },
   rey: { emoji: '🎉', name: 'Rey de la borrachera', full: 2.5 },
 };
+/** Cómo llegas esa noche. Multiplica el porcentaje, nunca los g/L: son ajustes aproximados. */
+export const FACTORS = {
+  food: { ask: '¿Cuánto has comido?', short: 'comida', normal: 'normal', options: {
+    poco: { emoji: '🍽️', name: 'Poco o nada', text: 'poca', by: 1.2 }, normal: { emoji: '🍝', name: 'Lo normal', text: 'normal', by: 1 }, mucho: { emoji: '🍔', name: 'Un montón', text: 'mucha', by: 0.85 } } },
+  sleep: { ask: '¿Cuánto has dormido?', short: 'sueño', normal: 'normal', options: {
+    poco: { emoji: '🥱', name: 'Poco', text: 'poco', by: 1.15 }, normal: { emoji: '🙂', name: 'Lo normal', text: 'normal', by: 1 }, mucho: { emoji: '😴', name: 'Demasiado', text: 'demasiado', by: 1.05 } } },
+  period: { ask: '¿Tienes la regla?', short: 'regla', normal: 'no', options: {
+    no: { emoji: '👌', name: 'No', text: 'no', by: 1 }, si: { emoji: '🩸', name: 'Sí', text: 'sí', by: 1.05 } } },
+};
+export const factorOf = (profile) => Object.entries(FACTORS).reduce((a, [k, f]) =>
+  (k === 'period' && profile?.sex !== 'mujer' ? a : a * (f.options[profile?.how?.[k]]?.by ?? 1)), 1);
 export const STRONG = 1.5; // g/L a partir de los que siempre se avisa, sea cual sea la costumbre
 export const BODY = { hombre: 0.68, mujer: 0.55, media: 0.61 };
 
@@ -57,7 +68,7 @@ export function bacAt(drinks, t, profile) {
 export const peakBac = (drinks, profile) =>
   drinks.reduce((m, d) => Math.max(m, bacAt(drinks, d.t, profile)), 0);
 
-export const fullOf = (profile) => HABITS[profile?.habit]?.full ?? FULL;
+export const fullOf = (profile) => (HABITS[profile?.habit]?.full ?? FULL) / factorOf(profile);
 export const toPct = (bac, profile) => Math.round((bac / fullOf(profile)) * 100);
 export const clearAt = (bac, t) => t + (bac / BURN) * HOUR;
 

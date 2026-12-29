@@ -1,7 +1,7 @@
-import { kcal } from '@/core/alcohol.js';
-import { TYPES, TYPE_ORDER } from '@/core/catalog.js';
+import { FACTORS, kcal } from '@/core/alcohol.js';
+import { GLASS_WATER, TYPES, TYPE_ORDER } from '@/core/catalog.js';
 import { nightStart } from '@/core/store.js';
-import type { Kind, Night } from './state';
+import type { How, Kind, Night } from './state';
 
 export const HOUR = 3600e3;
 export const COLORS = { copa: '#dbfe87', birra: '#cec288', chupito: '#6f8695', level: '#ffe381' };
@@ -21,3 +21,8 @@ export const calories = (n: Night) => sum(n.drinks, kcal);
 export const pctText = (p: number) => (p > 100 ? '+100%' : `${p}%`);
 export const maxLevel = (n: Night) => Math.max(0, ...n.drinks.map((d) => d.level ?? 0));
 export const breakdown = (n: Night) => ORDER.filter((t) => count(n, t)).map((t) => plural(count(n, t), TYPES[t].one, TYPES[t].many)).join(', ');
+
+export const waterText = (glasses: number) => `${plural(glasses, 'vaso', 'vasos')} (${nf((glasses * GLASS_WATER) / 1000, glasses % 4 ? (glasses % 2 ? 2 : 1) : 0)} L)`;
+/** «Comida poca, sueño normal, con la regla». */
+export const howText = (h: How, sex: string) => `Comida ${FACTORS.food.options[h.food].text}, sueño ${FACTORS.sleep.options[h.sleep].text}${sex === 'mujer' && h.period === 'si' ? ', con la regla' : ''}`;
+export const effectText = (f: number) => { const p = Math.round((f - 1) * 100); return p ? `un ${Math.abs(p)}% ${p > 0 ? 'más' : 'menos'}` : 'lo de siempre'; };

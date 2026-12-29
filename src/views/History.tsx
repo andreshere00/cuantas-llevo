@@ -1,5 +1,6 @@
 import { maxLevel, nightDay, fmtDay, plural, breakdown, capital } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { HANGOVERS } from '@/core/catalog.js';
 import { S, isDemo, startDemo, type Night } from '@/lib/state';
 import { Lemon, LevelBadge, Next, Page, RowLink, RowText } from '@/parts';
 
@@ -35,7 +36,7 @@ export function History() {
               return (
                 <RowLink key={n.id} href={`#n/${n.id}`} index={i++}>
                   <span className="w-[46px] shrink-0 text-center text-sm leading-[1.1] text-muted-foreground"><b className="block text-2xl font-extrabold text-foreground">{d.getDate()}</b>{fmtDay(d, { weekday: 'short' })}</span>
-                  <RowText title={plural(n.drinks.length, 'bebida', 'bebidas')}>{breakdown(n) || 'Solo agua'}</RowText>
+                  <RowText title={plural(n.drinks.length, 'bebida', 'bebidas')}>{breakdown(n) || 'Solo agua'}{n.hangover !== null && <span className="block">Resaca: {HANGOVERS[n.hangover][1].toLowerCase()} <span aria-hidden="true">{HANGOVERS[n.hangover][0]}</span></span>}</RowText>
                   {l ? <LevelBadge level={l} /> : <Next />}
                 </RowLink>
               );

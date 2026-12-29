@@ -9,7 +9,9 @@ import { addDrink, current, isDemo, setBusy, stopDemo, useApp, useHash, type Dri
 import { cn } from '@/lib/utils';
 import { Art } from '@/parts';
 import { DrinkSheet } from '@/views/DrinkSheet';
+import { HangoverSheet } from '@/views/HangoverSheet';
 import { History } from '@/views/History';
+import { HowSheet } from '@/views/HowSheet';
 import Night, { Adders } from '@/views/Night';
 import { SettingsSheet } from '@/views/SettingsSheet';
 import { ShareSheet } from '@/views/ShareSheet';
@@ -22,7 +24,7 @@ const TABS = [['noche', 'Esta noche', Moon], ['historial', 'Historial', List], [
 const LIGHTS = garland(['copa', 'birra', 'chupito', 'birra', 'copa', 'chupito', 'copa', 'birra', 'chupito', 'copa', 'birra', 'chupito']);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-type Open = { sheet: 'drink' | 'settings' | 'share'; key: number; night?: NightT; drink?: Drink };
+type Open = { sheet: 'drink' | 'settings' | 'share' | 'how' | 'hangover'; key: number; night?: NightT; drink?: Drink };
 
 export default function App() {
   useApp();
@@ -39,6 +41,8 @@ export default function App() {
 
   const onEdit = (night: NightT, drink: Drink) => show({ sheet: 'drink', night, drink });
   const onShare = (night: NightT) => show({ sheet: 'share', night });
+  const onHangover = (night: NightT) => show({ sheet: 'hangover', night });
+  const onHow = () => show({ sheet: 'how' });
   const onSettings = () => show({ sheet: 'settings' });
   const onAdd = (type: Kind) => {
     onEdit(...(({ night, drink }) => [night, drink] as const)(addDrink(type)));
@@ -53,13 +57,13 @@ export default function App() {
         </div>
       )}
       <div className="fixed inset-x-0 top-0 z-7 h-[env(safe-area-inset-top)] bg-french-blue dark:hidden" />
-      <main className={cn('mx-auto max-w-[620px]', view === 'noche' ? 'pb-[calc(var(--dock)+16px)]' : 'pb-[calc(88px+env(safe-area-inset-bottom))]')}>
-        {view === 'noche' ? <Night onSettings={onSettings} onEdit={onEdit} onShare={onShare} /> : <>
+      <main className={cn('mx-auto max-w-[620px]', view === 'noche' ? 'pb-[calc(var(--dock)+84px)]' : 'pb-[calc(88px+env(safe-area-inset-bottom))]')}>
+        {view === 'noche' ? <Night onSettings={onSettings} onHow={onHow} onHangover={onHangover} onEdit={onEdit} onShare={onShare} /> : <>
           <div className="pointer-events-none h-[calc(78px+env(safe-area-inset-top))] overflow-hidden pt-[env(safe-area-inset-top)]"><Art svg={LIGHTS} /></div>
           <Suspense fallback={<div className="min-h-svh" />}>
             {view === 'historial' && <History key="h" />}
             {view === 'datos' && <Stats key="s" />}
-            {view === 'detalle' && <Detail key={id} id={id!} onEdit={onEdit} onShare={onShare} />}
+            {view === 'detalle' && <Detail key={id} id={id!} onEdit={onEdit} onShare={onShare} onHangover={onHangover} />}
           </Suspense>
         </>}
       </main>
@@ -84,6 +88,8 @@ export default function App() {
       {what?.sheet === 'drink' && <DrinkSheet key={`s${what.key}`} open={open} night={what.night!} drink={what.drink!} onClose={close} />}
       {what?.sheet === 'settings' && <SettingsSheet key={`s${what.key}`} open={open} onClose={close} />}
       {what?.sheet === 'share' && <ShareSheet key={`s${what.key}`} open={open} night={what.night!} onClose={close} />}
+      {what?.sheet === 'how' && <HowSheet key={`s${what.key}`} open={open} onClose={close} />}
+      {what?.sheet === 'hangover' && <HangoverSheet key={`s${what.key}`} open={open} night={what.night!} onClose={close} />}
       {party && <Confetti key={`c${party.key}`} type={party.type} onDone={() => setParty(null)} />}
       <Toaster position="bottom-center" duration={6000} visibleToasts={1}
         offset={{ bottom: view === 'noche' ? 'calc(var(--dock) + 10px)' : 'calc(72px + env(safe-area-inset-bottom))' }} mobileOffset={{ bottom: view === 'noche' ? 'calc(var(--dock) + 10px)' : 'calc(72px + env(safe-area-inset-bottom))', left: 12, right: 12 }}

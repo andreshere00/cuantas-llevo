@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { HOUR, hhmm, nf } from '@/lib/format';
-import { S, commit, dropIfEmpty, remember, undoable, type Drink, type Night } from '@/lib/state';
+import { bodyOf, S, commit, dropIfEmpty, remember, undoable, type Drink, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 import { Choices, Field, Fine, Glass, Lemon, Stepper } from '@/parts';
 import { Sheet } from './Sheet';
@@ -143,7 +143,7 @@ function Size({ d, change }: { d: Drink; change: Change }) {
 }
 
 export function DrinkSheet({ open, night, drink: d, onClose }: { open: boolean; night: Night; drink: Drink; onClose: () => void }) {
-  const p = S().profile;
+  const p = bodyOf(night);
   const change: Change = (f) => { f(d); remember(d); commit(); };
   const step = (by: number) => change((x) => {
     x.t = Math.max(lastEvent(night) - 20 * HOUR, Math.min(Date.now(), x.t + by * 15 * 60e3));

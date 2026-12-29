@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { DrawerFooter } from '@/components/ui/drawer';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { COLORS, ORDER, breakdown, calories, count, longDay, maxLevel, nf, pctText } from '@/lib/format';
-import { S, current, type Night } from '@/lib/state';
+import { S, bodyOf, current, type Night } from '@/lib/state';
 import { Sheet } from './Sheet';
 
 function summary(n: Night) {
   const open = !n.end;
-  const p = S().profile;
+  const p = bodyOf(n);
   const start = nightStart(n);
   const pool = carried(S(), start).filter((d) => d.t < start || n.drinks.includes(d));
   const bac = open ? current().bac : Math.max(...n.drinks.map((d) => bacAt(pool, d.t, p)));

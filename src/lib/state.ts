@@ -6,9 +6,10 @@ import * as store from '@/core/store.js';
 
 export type Kind = 'copa' | 'birra' | 'chupito';
 export type Drink = { id: string; t: number; type: Kind; kind: string; ml: number; level: number | null; mixer?: string; ice?: number; lemon?: boolean };
-export type Night = { id: string; drinks: Drink[]; waters: number[]; end: number | null };
+export type Night = { id: string; drinks: Drink[]; waters: number[]; end: number | null; how: How | null; hangover: number | null };
+export type How = { food: string; sleep: string; period: string };
 export type Extra = { id: string; name: string; ml: number; abv: number; extra: number; hidden: boolean };
-export type State = { profile: { kg: number; sex: string; habit: string; set: boolean }; last: Record<Kind, any>; theme: string; extras: Extra[]; nights: Night[] };
+export type State = { profile: { kg: number; sex: string; habit: string; set: boolean }; last: Record<Kind, any>; theme: string; extras: Extra[]; how: (How & { t: number }) | null; nights: Night[] };
 
 /* El estado se cambia en el sitio y `commit` guarda y avisa a React. */
 let state = store.load() as State;
@@ -55,9 +56,21 @@ export function setTheme(theme: string) { state.theme = theme; store.save(state)
 
 /* ---------- noches ---------- */
 export const openNight = () => store.openNight(S()) as Night | null;
+export const howNow = () => store.howAt(S()) as How | null;
+/** Perfil con lo propio de una noche: es lo que piden los cálculos de porcentaje. */
+export const bodyOf = (n: Night) => ({ ...S().profile, how: n.how });
+export const bodyNow = () => ({ ...S().profile, how: howNow() });
+export function setHow(o: Partial<How>) {
+  const how = { food: 'normal', sleep: 'normal', period: 'no', ...howNow(), ...o };
+  S().how = { ...how, t: Date.now() };
+  const n = openNight();
+  if (n) n.how = how;
+  commit();
+}
+export const hangoverDue = () => store.hangoverDue(S()) as Night | null;
 export function ensureNight() {
   let n = openNight();
-  if (!n) { n = { id: store.uid(), drinks: [], waters: [], end: null }; S().nights.push(n); }
+  if (!n) { n = { id: store.uid(), drinks: [], waters: [], end: null, how: howNow(), hangover: null }; S().nights.push(n); }
   return n;
 }
 export function dropIfEmpty(n: Night) {
@@ -82,7 +95,7 @@ export function current() {
   const now = Date.now();
   const n = openNight();
   const bac = bacAt(store.carried(S(), now), now, S().profile);
-  const pct = toPct(bac, S().profile);
+  const pct = toPct(bac, bodyNow());
   const level = n?.drinks.findLast((d) => d.level)?.level ?? 0;
   // Sin nivel marcado, la cara del limón sale de la estimación.
   const face = level || Math.min(10, Math.round(pct / 10));

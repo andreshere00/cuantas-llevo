@@ -6,7 +6,7 @@ import { describe } from '@/core/catalog.js';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { COLORS, hhmm, nf } from '@/lib/format';
-import { S, dropIfEmpty, undoable, type Drink, type Night } from '@/lib/state';
+import { bodyOf, dropIfEmpty, undoable, type Drink, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 
 export { COLORS };
@@ -77,7 +77,7 @@ export function RowText({ title, children }: { title: ReactNode; children: React
 }
 
 export function LogList({ night, onEdit }: { night: Night; onEdit: (n: Night, d: Drink) => void }) {
-  const p = S().profile;
+  const p = bodyOf(night);
   const rows = [...night.drinks.map((d) => ({ t: d.t, d })), ...night.waters.map((t) => ({ t, d: null as Drink | null }))].sort((a, b) => b.t - a.t);
   return (
     <ul className="divide-y">

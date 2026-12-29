@@ -72,7 +72,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       <Collapsible className="mt-3">
         <CollapsibleTrigger asChild><Button variant="link" className="px-0 text-left font-semibold whitespace-normal">Cómo se calcula el porcentaje</Button></CollapsibleTrigger>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-          <p className="max-w-[65ch] text-muted-foreground">Usamos la fórmula de Widmark: los gramos de alcohol entre tu peso y el agua de tu cuerpo, restando {nf(BURN, 2)} g/L por hora. El 100% equivale a {Object.values(HABITS).map((h, i) => `${i ? (i === 2 ? ' o ' : ', ') : ''}${nf(h.full, h.full % 1 ? 1 : 0)} g/L (${h.emoji})`).join('')}, una intoxicación seria en cualquier caso. Comer, dormir poco o la medicación cambian mucho el resultado, así que no sirve para decidir si puedes conducir ni como dato médico.</p>
+          <p className="max-w-[65ch] text-muted-foreground">Usamos la fórmula de Widmark: los gramos de alcohol entre tu peso y el agua de tu cuerpo, restando {nf(BURN, 2)} g/L por hora. El 100% equivale a {Object.values(HABITS).map((h, i) => `${i ? (i === 2 ? ' o ' : ', ') : ''}${nf(h.full, h.full % 1 ? 1 : 0)} g/L (${h.emoji})`).join('')}, una intoxicación seria en cualquier caso. Lo que pones en «¿Cómo llegas hoy?» lo sube o lo baja con ajustes aproximados. La medicación o la salud también influyen y no se cuentan, así que no sirve para decidir si puedes conducir ni como dato médico.</p>
         </CollapsibleContent>
       </Collapsible>
       <AlertDialog>

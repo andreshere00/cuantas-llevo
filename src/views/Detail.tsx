@@ -1,19 +1,19 @@
 import { ChevronLeft, Share2, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { bacAt, curve, fullOf, toPct } from '@/core/alcohol.js';
-import { LEVELS, TYPES, describe } from '@/core/catalog.js';
+import { HANGOVERS, LEVELS, TYPES, describe } from '@/core/catalog.js';
 import { carried, lastEvent, nightStart } from '@/core/store.js';
 import { Button } from '@/components/ui/button';
 import { Columns, Figure, TimeCurve } from '@/charts';
-import { COLORS, HOUR, ORDER, breakdown, calories, count, hhmm, longDay, maxLevel, nf, pctText } from '@/lib/format';
-import { S, undoable, type Drink, type Night } from '@/lib/state';
+import { COLORS, HOUR, ORDER, breakdown, calories, count, hhmm, howText, longDay, maxLevel, nf, pctText, waterText } from '@/lib/format';
+import { S, bodyOf, undoable, type Drink, type Night } from '@/lib/state';
 import { Lemon, LogList, Page } from '@/parts';
 
-export default function Detail({ id, onEdit, onShare }: { id: string; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
+export default function Detail({ id, onEdit, onShare, onHangover }: { onHangover: (n: Night) => void; id: string; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
   const n = S().nights.find((x) => x.id === id);
   useEffect(() => { if (!n) location.replace('#historial'); }, [!n]);
   if (!n) return null;
-  const p = S().profile;
+  const p = bodyOf(n);
   const l = maxLevel(n);
   // Arrastra lo que quedase de una noche anterior cercana.
   const start = nightStart(n);
@@ -34,7 +34,11 @@ export default function Detail({ id, onEdit, onShare }: { id: string; onEdit: (n
         <p>{n.drinks.length ? <>{breakdown(n)}. Fueron <b>{nf(calories(n))} kcal</b> y tocaste techo en el <b>{pctText(toPct(Math.max(...bacs), p))}</b> de borrachera{l ? <>, con un <b>{l}</b> en la escala: {LEVELS[l].toLowerCase()}</> : ''}.</> : 'Noche de agua. Así también se sale.'}</p>
       </div>
       {n.drinks.length > 0 && <>
-        <Button variant="secondary" className="mt-4" onClick={() => onShare(n)}><Share2 />Compartir la noche</Button>
+        <p className="mt-3 text-muted-foreground">Agua: {n.waters.length ? waterText(n.waters.length) : 'nada'}.{n.how && ` ${howText(n.how, p.sex)}.`}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => onShare(n)}><Share2 />Compartir la noche</Button>
+          {n.end && <Button variant="secondary" onClick={() => onHangover(n)}>{n.hangover === null ? '¿Tuviste resaca?' : <><span aria-hidden="true" className="text-xl leading-none">{HANGOVERS[n.hangover][0]}</span>Resaca: {HANGOVERS[n.hangover][1].toLowerCase()}</>}</Button>}
+        </div>
         <Figure title="Borrachera estimada durante la noche" head={['Hora', 'Bebida', 'Borrachera']} rows={n.drinks.map((d, i) => [hhmm(d.t), describe(d), pcts[i]])}>
           <TimeCurve pts={pts} legend={ORDER.filter((t) => count(n, t)).map((t) => [TYPES[t].label, COLORS[t]])}
             marks={n.drinks.map((d, i) => ({ t: d.t, value: (bacs[i] / fullOf(p)) * 100, color: COLORS[d.type], title: `${describe(d)}, ${hhmm(d.t)}`, rows: [[pcts[i], 'de borrachera'], [nf(bacs[i], 2), 'g/L en sangre']] }))} />

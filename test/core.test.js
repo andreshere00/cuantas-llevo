@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacAt, clearAt, curve, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
+import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
 import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
-import { autoClose, clean, demo, merge, openNight, themeAt } from '../src/core/store.js';
+import { autoClose, clean, demo, hangoverDue, howAt, merge, openNight, themeAt } from '../src/core/store.js';
 import { shareText } from '../src/core/share.js';
 
 const H = 3600e3;
@@ -104,4 +104,33 @@ test('la costumbre cambia el porcentaje, no el alcohol en sangre', () => {
   assert.equal(bacAt([copa()], 0, { ...p, habit: 'nada' }), bacAt([copa()], 0, { ...p, habit: 'rey' }));
   assert.equal(clean({ profile: { habit: 'raro' } }).profile.habit, 'ocasional');
   assert.equal(clean({ profile: { habit: 'rey' } }).profile.habit, 'rey');
+});
+test('comida, sueño y regla cambian el porcentaje, no el alcohol en sangre', () => {
+  const m = { ...p, sex: 'mujer' };
+  const f = (how, who = m) => factorOf({ ...who, how });
+  assert.equal(f(null), 1);
+  assert.ok(f({ food: 'poco' }) > 1 && f({ food: 'mucho' }) < 1 && f({ sleep: 'poco' }) > 1 && f({ sleep: 'mucho' }) > 1 && f({ period: 'si' }) > 1);
+  assert.equal(f({ period: 'si' }, p), 1);
+  assert.equal(f({ period: 'si' }, { ...p, sex: 'media' }), 1);
+  assert.ok(toPct(1, { ...m, how: { food: 'poco' } }) > toPct(1, m));
+  assert.equal(bacAt([copa()], 0, { ...m, how: { food: 'poco' } }), bacAt([copa()], 0, m));
+});
+test('cómo llegas: se limpia, caduca y manda la noche abierta', () => {
+  const s = clean({ how: { food: 'poco', sleep: '__proto__', t: H }, nights: [] });
+  assert.deepEqual(howAt(s, 2 * H), { food: 'poco', sleep: 'normal', period: 'no' });
+  assert.equal(howAt(s, 20 * H), null);
+  const o = clean({ how: { food: 'poco', t: H }, nights: [{ id: 'a', drinks: [copa(1)], how: { food: 'mucho' } }] });
+  assert.equal(howAt(o, 2 * H).food, 'mucho');
+  assert.equal(clean({ nights: [{ id: 'a', drinks: [copa(1)] }] }).nights[0].how, null);
+});
+test('la resaca se pregunta al día siguiente y una sola vez', () => {
+  const s = clean({ nights: [{ id: 'a', drinks: [copa(1)], end: H }] });
+  assert.equal(hangoverDue(s, 3 * H), null);
+  assert.equal(hangoverDue(s, 12 * H)?.id, 'a');
+  assert.equal(hangoverDue(s, 80 * H), null);
+  s.nights[0].hangover = 0;
+  assert.equal(hangoverDue(s, 12 * H), null);
+  assert.equal(clean(JSON.parse(JSON.stringify(s))).nights[0].hangover, 0);
+  assert.equal(clean({ nights: [{ id: 'a', drinks: [copa(1)], hangover: 99 }] }).nights[0].hangover, 4);
+  assert.equal(clean({ nights: [{ id: 'a', drinks: [copa(1)], hangover: '<b>' }] }).nights[0].hangover, null);
 });

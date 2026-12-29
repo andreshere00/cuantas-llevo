@@ -150,3 +150,7 @@ export function describe(d) {
   const size = k.sizes.find(([, ml]) => ml === d.ml);
   return size ? `${k.name}, ${size[0].toLowerCase()}` : k.name;
 }
+
+/** Resaca del día siguiente, de 0 a 4. */
+export const HANGOVERS = [['😎', 'Nada'], ['🙂', 'Poca'], ['😵‍💫', 'Bastante'], ['🤢', 'Mucha'], ['💀', 'Muerte total']];
+export const GLASS_WATER = 250; // ml por vaso de agua

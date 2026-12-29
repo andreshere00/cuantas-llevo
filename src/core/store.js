@@ -1,5 +1,5 @@
-import { DEFAULTS, KINDS, MIXERS, MAX_ICE, TYPE_ORDER, recipe, setExtras } from './catalog.js';
-import { BODY, HABITS } from './alcohol.js';
+import { DEFAULTS, HANGOVERS, KINDS, MIXERS, MAX_ICE, TYPE_ORDER, recipe, setExtras } from './catalog.js';
+import { BODY, FACTORS, HABITS } from './alcohol.js';
 
 const KEY = 'cuantas-llevo:v1';
 const HOUR = 3600e3;
@@ -51,12 +51,19 @@ function cleanDrink(d) {
   return { id: id(d.id), t, type: d.type, ...cleanConfig(d.type, d), level: level && Math.round(level) };
 }
 
+/** Comida, sueño y regla de una noche; null si no se ha dicho nada. */
+function cleanHow(h) {
+  if (!h || typeof h !== 'object') return null;
+  return Object.fromEntries(Object.entries(FACTORS).map(([k, f]) => [k, has(f.options, h[k]) ? h[k] : f.normal]));
+}
+
 function cleanNight(n) {
   if (!n || !Array.isArray(n.drinks)) return null;
   const drinks = n.drinks.map(cleanDrink).filter(Boolean).sort((a, b) => a.t - b.t);
   const waters = (Array.isArray(n.waters) ? n.waters : []).map((w) => num(w, 1, 8e15, null)).filter(Boolean).sort((a, b) => a - b);
   if (!drinks.length && !waters.length) return null;
-  return { id: id(n.id), drinks, waters, end: num(n.end, 1, 8e15, null) };
+  const hangover = num(n.hangover, 0, HANGOVERS.length - 1, null);
+  return { id: id(n.id), drinks, waters, end: num(n.end, 1, 8e15, null), how: cleanHow(n.how), hangover: hangover === null ? null : Math.round(hangover) };
 }
 
 export function clean(raw) {
@@ -72,6 +79,8 @@ export function clean(raw) {
     last: Object.fromEntries(TYPE_ORDER.map((t) => [t, cleanConfig(t, raw?.last?.[t])])),
     theme: ['light', 'dark'].includes(raw?.theme) ? raw.theme : 'auto',
     extras,
+    // Lo último que se dijo de cómo se llega: vale también antes de la primera bebida.
+    how: raw?.how && num(raw.how.t, 1, 8e15, null) ? { ...cleanHow(raw.how), t: Number(raw.how.t) } : null,
     nights,
   };
 }
@@ -91,6 +100,23 @@ export const openNight = (state) => {
   const n = state.nights.at(-1);
   return n && !n.end ? n : null;
 };
+
+/** Cómo llegas hoy: lo de la noche abierta o lo dicho en las últimas 16 h. */
+export function howAt(state, now = Date.now()) {
+  const n = openNight(state);
+  if (n) return n.how;
+  if (!state.how || now - state.how.t > 16 * HOUR) return null;
+  const { t: _t, ...how } = state.how;
+  return how;
+}
+
+/** Noche de la que toca preguntar la resaca: la última, entre 6 h y 3 días después de la última bebida. */
+export function hangoverDue(state, now = Date.now()) {
+  const n = state.nights.at(-1);
+  if (!n || !n.end || !n.drinks.length || n.hangover !== null) return null;
+  const since = now - n.drinks.at(-1).t;
+  return since >= 6 * HOUR && since < 72 * HOUR ? n : null;
+}
 
 /** Cierra sola la noche si llevas 8 h sin apuntar nada. */
 export function autoClose(state, now = Date.now()) {
@@ -142,7 +168,10 @@ export function demo(now = Date.now()) {
       }));
       t += (0.45 + r() * 0.5) * HOUR;
     }
-    nights.push({ id: `demo${back}`, drinks, waters: r() > 0.5 ? [t - HOUR] : [], end: t });
+    const waters = Array.from({ length: Math.floor(r() * (n + 1)) }, (_, i) => d.getTime() + (i + 1) * 0.6 * HOUR);
+    const how = { food: pick(['poco', 'normal', 'normal', 'mucho']), sleep: pick(['poco', 'normal', 'normal']) };
+    const hangover = Math.min(4, Math.max(0, Math.round(n * 0.55 - waters.length * 0.4 + r() * 1.2 - 0.6)));
+    nights.push({ id: `demo${back}`, drinks, waters, end: t, how, hangover });
   }
   nights.forEach((n) => n.drinks.forEach((d) => {
     if (d.type === 'birra') d.ml = { cerveza: 200, tinto: 150, blanco: 150 }[d.kind];

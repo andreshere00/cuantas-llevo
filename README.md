@@ -7,6 +7,9 @@ App web para el móvil que cuenta lo que bebes en una noche y te enseña cómo v
 - **Nivel tinkie winkie** del 1 al 10 con cada bebida.
 - **Historial y estadísticas**: curva de cada noche, bebidas por semana, a qué ritmo subes, días que sales y cómo te cargas los cubatas.
 - **Tu perfil**: 🐣 no bebo nada, 🍺 bebedor ocasional o 🎉 rey de la borrachera. Regula cuánto te sube el porcentaje con cada copa.
+- **¿Cómo llegas hoy?**: comida y sueño de cada noche, y regla si el perfil es «Mujer», que suben o bajan el porcentaje.
+- **Agua**: vasos y litros, con el objetivo de uno por bebida.
+- **Resaca**: al día siguiente la app te pregunta cuánta tienes, y las estadísticas la cruzan con lo que bebiste y el agua.
 - **Compartir**: una imagen en formato story con cómo vas, desde el menú de compartir del móvil o por WhatsApp, Telegram y X. Eliges qué se ve.
 - **Modo claro y oscuro**: cambia solo según la hora (claro de 8:00 a 20:00) o lo fijas en ajustes.
 
@@ -34,6 +37,7 @@ npm run preview  # sirve lo compilado
 - Alcohol en sangre: fórmula de Widmark, gramos ÷ (peso × factor corporal), con factor 0,68 (hombre), 0,55 (mujer) o 0,61 (media).
 - Se eliminan 0,12 g/L por hora, algo por debajo de la media habitual de 0,15.
 - El 100% de borrachera equivale a 1,5 g/L si no bebes nada, 2 g/L si eres ocasional y 2,5 g/L si eres el rey. Los g/L no cambian con el perfil, y los avisos de ir fuerte saltan siempre a partir de 1,5 g/L.
+- Ajustes de la noche, aproximados y solo sobre el porcentaje: comer poco ×1,2 o mucho ×0,85; dormir poco ×1,15 o demasiado ×1,05; regla ×1,05 (la evidencia es escasa y varía mucho entre personas). El agua no cambia el porcentaje.
 - Calorías: 7,1 kcal por gramo de alcohol, más refresco y azúcar. Cuanto más hielo, menos refresco cabe.
 
 Son estimaciones. No sirven para decidir si puedes conducir ni como dato médico. Si has bebido, no conduzcas. Emergencias: 112.

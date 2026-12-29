@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { kcal, peakBac, toPct } from '@/core/alcohol.js';
-import { KINDS, LOADS, TYPES, describe, loadOf } from '@/core/catalog.js';
+import { HANGOVERS, KINDS, LOADS, TYPES, describe, loadOf } from '@/core/catalog.js';
 import { nightStart } from '@/core/store.js';
 import { Card } from '@/components/ui/card';
 import { Bars, Columns, Figure } from '@/charts';
 import { COLORS, HOUR, ORDER, capital, count, fmtDay, longDay, maxLevel, nf, nightDay, pctText, plural, sum } from '@/lib/format';
-import { S, type Night } from '@/lib/state';
+import { S, bodyOf, type Night } from '@/lib/state';
 import { Choices, Page } from '@/parts';
 import { Empty } from './History';
 
@@ -51,13 +51,16 @@ export default function Stats() {
 }
 
 function Report({ nights }: { nights: Night[] }) {
-  const p = S().profile;
   const drinks = nights.flatMap((n) => n.drinks);
   const levels = nights.map(maxLevel).filter(Boolean);
   const top = nights.reduce((a, b) => (b.drinks.length > a.drinks.length ? b : a));
+  const rated = nights.filter((n) => n.hangover !== null);
+  const mean = (a: Night[]) => sum(a, (n) => n.hangover!) / a.length;
   const stats = [
     ['Noches', nights.length], ['Bebidas por noche', nf(drinks.length / nights.length, 1)], ['Calorías', nf(sum(drinks, kcal))],
-    ['Borrachera máxima media', pctText(toPct(sum(nights, (n) => peakBac(n.drinks, p)) / nights.length, p))],
+    ['Borrachera máxima media', pctText(Math.round(sum(nights, (n) => toPct(peakBac(n.drinks, bodyOf(n)), bodyOf(n))) / nights.length))],
+    ['Vasos de agua por noche', nf(sum(nights, (n) => n.waters.length) / nights.length, 1)],
+    ['Resaca media (0 a 4)', rated.length ? nf(mean(rated), 1) : 'Sin datos'],
   ];
   const { unit, list } = buckets(nights);
 
@@ -71,6 +74,15 @@ function Report({ nights }: { nights: Night[] }) {
   const tally = new Map<string, { label: string; value: number; color: string }>();
   drinks.forEach((d) => { const label = d.type === 'birra' ? KINDS.birra[d.kind].name : describe(d); const e = tally.get(label) ?? { label, value: 0, color: COLORS[d.type] }; e.value++; tally.set(label, e); });
   const fav = [...tally.values()].sort((a, b) => b.value - a.value);
+
+  // Resaca según lo bebido y según el agua (al menos medio vaso por bebida).
+  const after = [[1, 2], [3, 4], [5, 6], [7, Infinity]].map(([a, b]) => {
+    const ns = rated.filter((n) => n.drinks.length >= a && n.drinks.length <= b);
+    return { label: b === Infinity ? `${a} o más` : `${a}-${b}`, c: ns.length, avg: ns.length ? mean(ns) : 0 };
+  });
+  const wet = rated.filter((n) => n.waters.length >= n.drinks.length / 2);
+  const dry = rated.filter((n) => n.waters.length < n.drinks.length / 2);
+  const waterNote = wet.length > 1 && dry.length > 1 ? ` Con agua (medio vaso o más por bebida) te sale un ${nf(mean(wet), 1)}; con menos, un ${nf(mean(dry), 1)}.` : '';
 
   const cubatas = drinks.filter((d) => d.type === 'copa');
   const loads = LOADS.map(([name, emoji], i) => ({ name: String(name), label: `${emoji} ${name}`, value: cubatas.filter((d) => loadOf(d) === i).length }));
@@ -91,6 +103,11 @@ function Report({ nights }: { nights: Night[] }) {
     {ramp.length > 0 && (
       <Figure title="Cómo subes con cada bebida" note={hit ? `Tu nivel medio llega al 7 en la ${hit.n}.ª.` : 'Nivel tinkie winkie medio según cuántas llevabas.'} head={['Bebida', 'Nivel medio', 'Veces apuntado']} rows={ramp.map((r) => [`${r.n}.ª`, r.c ? nf(r.avg, 1) : 'Sin datos', r.c])}>
         <Columns yMax={10} config={{ avg: { label: 'Nivel medio', color: COLORS.level } }} data={ramp.map((r) => ({ label: `${r.n}.ª`, title: `${r.n}.ª bebida, ${plural(r.c, 'vez', 'veces')}`, avg: r.avg }))} />
+      </Figure>
+    )}
+    {rated.length > 0 && (
+      <Figure title="Resaca según lo que bebes" note={`De 0 (${HANGOVERS[0][1].toLowerCase()}) a 4 (${HANGOVERS[4][1].toLowerCase()}).${waterNote}`} head={['Bebidas', 'Resaca media', 'Noches']} rows={after.map((a) => [a.label, a.c ? nf(a.avg, 1) : 'Sin datos', a.c])}>
+        <Columns height={180} yMax={4} every config={{ avg: { label: 'Resaca media', color: COLORS.birra } }} data={after.map((a) => ({ label: a.label, title: `${a.label} bebidas, ${plural(a.c, 'noche', 'noches')}`, avg: Number(a.avg.toFixed(1)) }))} />
       </Figure>
     )}
     <Figure title="Noches por día de la semana" head={['Día', 'Noches', 'Bebidas por noche']} rows={days.map((d) => [d.name, d.n, d.avg])}>

@@ -1,13 +1,14 @@
-import { Droplet, Plus, Share2, SlidersHorizontal, User } from 'lucide-react';
+import { ChevronRight, Droplet, Moon, Plus, Share2, SlidersHorizontal, User } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import { HABITS, clearAt } from '@/core/alcohol.js';
+import { HABITS, clearAt, factorOf } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
 import { TYPES } from '@/core/catalog.js';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ORDER, count, hhmm, nf, pctText } from '@/lib/format';
-import { S, commit, current, dropIfEmpty, ensureNight, openNight, undoable, type Drink, type Kind, type Night } from '@/lib/state';
+import { Progress } from '@/components/ui/progress';
+import { ORDER, count, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
+import { S, bodyNow, commit, current, ensureNight, hangoverDue, howNow, openNight, undoable, type Drink, type Kind, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 import { Art, Glass, Lemon, LogList } from '@/parts';
 
@@ -96,13 +97,18 @@ export function Adders({ onAdd }: { onAdd: (t: Kind) => void }) {
   );
 }
 
-export default function Night({ onSettings, onEdit, onShare }: { onSettings: () => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
+export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
   const n = openNight();
   const { strong } = current();
   const p = S().profile;
   const water = () => {
-    undoable('Agua apuntada. ¡Bien!', () => { ensureNight().waters.push(Date.now()); });
+    undoable(`Agua: llevas ${plural((n?.waters.length ?? 0) + 1, 'vaso', 'vasos')}`, () => { ensureNight().waters.push(Date.now()); });
   };
+  const how = howNow();
+  const due = hangoverDue();
+  const drinks = n?.drinks.length ?? 0;
+  const glasses = n?.waters.length ?? 0;
+  const left = drinks - glasses;
   const finish = () => {
     n!.end = Date.now();
     commit();
@@ -113,6 +119,11 @@ export default function Night({ onSettings, onEdit, onShare }: { onSettings: () 
     <>
       <Tank onSettings={onSettings} />
       <section className="px-4 pt-[9px]" aria-label="Registro">
+        {due && (
+          <Button className="mt-1 mb-3 h-auto min-h-14 w-full animate-in justify-start gap-3 bg-jasmine px-4 py-2.5 text-left whitespace-normal text-ink duration-500 ease-out-expo fade-in zoom-in-95 hover:bg-jasmine" onClick={() => onHangover(due)}>
+            <span aria-hidden="true" className="text-2xl leading-none">🤕</span><span className="flex-1">¿Qué tal la resaca del {fmtDay(nightDay(due), { weekday: 'long' })}?</span><ChevronRight />
+          </Button>
+        )}
         <div className="mb-3.5 flex items-center">
           <h2 className="mr-auto">Registro</h2>
           {!!n?.drinks.length && <Button variant="ghost" className="px-2.5" onClick={() => onShare(n)}><Share2 /><span className="tiny:sr-only">Compartir</span></Button>}
@@ -128,6 +139,16 @@ export default function Night({ onSettings, onEdit, onShare }: { onSettings: () 
           <Button variant="secondary" className="mb-2 h-auto min-h-14 w-full justify-start gap-3 px-3.5 py-2.5 text-left font-medium whitespace-normal" onClick={onSettings}>
             <User /><span>El porcentaje está hecho para {p.kg} kg y {HABITS[p.habit].emoji} {HABITS[p.habit].name.toLowerCase()}. <b className="text-primary">Pon lo tuyo</b></span>
           </Button>
+        )}
+        <Button variant="secondary" className="mb-2 h-auto min-h-14 w-full justify-start gap-3 px-3.5 py-2.5 text-left font-medium whitespace-normal" onClick={onHow}>
+          <Moon /><span className="flex-1"><b className="block">¿Cómo llegas hoy?</b><span className="text-[.8125rem]">{how ? `${howText(how, p.sex)}: te sube ${effectText(factorOf(bodyNow()))}` : `${p.sex === 'mujer' ? 'Comida, sueño o regla' : 'Comida y sueño'} cambian cuánto te sube`}</span></span><ChevronRight />
+        </Button>
+        {n && (
+          <Card className="mb-2 gap-2 rounded-2xl px-3.5 py-3">
+            <p className="flex items-baseline justify-between gap-3"><b>Agua: {waterText(glasses)}</b>{drinks > 0 && <span className="text-[.8125rem] text-muted-foreground">{glasses} de {drinks}</span>}</p>
+            {drinks > 0 && <Progress aria-label="Vasos de agua por bebida" value={Math.min(100, (glasses / drinks) * 100)} />}
+            <p className="text-[.8125rem] text-muted-foreground">{left > 0 ? `Te ${left === 1 ? 'falta 1 vaso' : `faltan ${left} vasos`} para ir a uno por bebida.` : 'Vas a un vaso o más por bebida.'} Ayuda con la sed y la resaca, pero no baja el alcohol.</p>
+          </Card>
         )}
         {n ? <>
           <LogList night={n} onEdit={onEdit} />
