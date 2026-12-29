@@ -1,15 +1,14 @@
-import { ChevronRight, Droplet, ListPlus, Moon, Plus, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
+import { ChevronRight, Droplet, ListPlus, Moon, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { HABITS, clearAt, factorOf } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
-import { TYPES, describe } from '@/core/catalog.js';
-import { lastEvent } from '@/core/store.js';
+import { TYPES } from '@/core/catalog.js';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { ORDER, breakdown, count, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
-import { S, bodyNow, commit, current, dropIfEmpty, ensureNight, hangoverDue, howNow, openNight, undoToast, undoable, type Drink, type Kind, type Night } from '@/lib/state';
+import { S, bodyNow, canRedo, canUndo, current, ensureNight, hangoverDue, howNow, openNight, redo, undo, undoable, type Drink, type Kind, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 import { Art, Glass, Lemon, LogList } from '@/parts';
 
@@ -17,6 +16,30 @@ const WAVE = 'M0 12q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V24H0Z'
 const ball = discoBall();
 const rays = lights();
 const flow = 'transition-transform duration-1000 ease-out-expo';
+
+/** Deshacer, rehacer, empezar de nuevo y ajustes, juntos arriba a la derecha. */
+function Tools({ onSettings }: { onSettings: () => void }) {
+  const n = openNight();
+  const glasses = n?.waters.length ?? 0;
+  const restart = () => undoable('Noche a cero', () => { S().nights.splice(S().nights.indexOf(n!), 1); });
+  return (
+    <div role="group" aria-label="Correcciones y ajustes" className="grid shrink-0 grid-cols-2 rounded-3xl bg-secondary text-secondary-foreground shadow-chip short:-mt-3.5 short:[&>button]:size-11">
+      <Button variant="ghost" size="icon" aria-label="Deshacer cambio" disabled={!canUndo()} onClick={undo}><Undo2 /></Button>
+      <Button variant="ghost" size="icon" aria-label="Rehacer cambio" disabled={!canRedo()} onClick={redo}><Redo2 /></Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label="Empezar de nuevo" disabled={!n}><RotateCcw /></Button></AlertDialogTrigger>
+        {n && (
+          <AlertDialogContent size="sm" className="rounded-[22px] border-0 shadow-lift">
+            <AlertDialogHeader><AlertDialogTitle className="font-title text-2xl">¿Empezar de nuevo?</AlertDialogTitle>
+              <AlertDialogDescription>Se borra lo de esta noche: {[n.drinks.length && breakdown(n), glasses && plural(glasses, 'vaso de agua', 'vasos de agua')].filter(Boolean).join(', ')}. Tu historial se queda como está.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel variant="secondary">Cancelar</AlertDialogCancel><AlertDialogAction onClick={restart}>Borrar</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
+      <Button variant="ghost" size="icon" aria-label="Ajustes" onClick={onSettings}><SlidersHorizontal /></Button>
+    </div>
+  );
+}
 
 function Tank({ onSettings }: { onSettings: () => void }) {
   const { now, n, bac, pct, face, total, kcal, strong } = current();
@@ -49,7 +72,7 @@ function Tank({ onSettings }: { onSettings: () => void }) {
         ))}
       </div>
       <div className={cn('tank-float pointer-events-none absolute inset-0', flow)}>
-        <p className="absolute bottom-[calc(100%+26px)] left-5 flex max-w-[calc(100%-176px)] flex-wrap items-baseline gap-x-2 text-base leading-[1.1] font-semibold tiny:max-w-[calc(100%-156px)]">
+        <p className="absolute bottom-[calc(100%+26px)] left-5 short:bottom-[calc(100%+12px)] flex max-w-[calc(100%-176px)] flex-wrap items-baseline gap-x-2 text-base leading-[1.1] font-semibold tiny:max-w-[calc(100%-156px)]">
           <strong className="text-[2.625rem] leading-none font-extrabold tracking-[-.03em] short:text-4xl">{pctText(pct)}</strong>de borrachera
         </p>
         <div className="absolute right-[52px] bottom-[calc(100%-34px)] w-[104px] drop-shadow-[0_6px_8px_rgb(8_21_48/.35)] short:w-[84px]">
@@ -60,10 +83,10 @@ function Tank({ onSettings }: { onSettings: () => void }) {
       </div>
       <Art svg={garland(n?.drinks.map((d) => d.type))} className="absolute inset-x-0 top-[env(safe-area-inset-top)] z-2" />
       <header className="absolute inset-x-5 top-[calc(env(safe-area-inset-top)+72px)] z-3 flex items-start justify-between short:top-[calc(env(safe-area-inset-top)+60px)]">
-        <h1 className="flex items-baseline gap-3 text-[2rem]">Llevas{' '}
+        <h1 className="flex items-baseline gap-3 text-[2rem] tiny:gap-2 tiny:text-2xl">Llevas{' '}
           <strong key={total} className="animate-in font-sans text-[5.75rem] leading-[.84] font-extrabold tracking-[-.05em] duration-500 ease-out-expo zoom-in-125 dark:text-shadow-[0_4px_14px_rgb(8_21_48/.35)] short:text-[4.75rem]">{total}</strong>
         </h1>
-        <Button variant="secondary" size="icon" aria-label="Ajustes" onClick={onSettings}><SlidersHorizontal /></Button>
+        <Tools onSettings={onSettings} />
       </header>
       <Card ref={facts} className="absolute inset-x-4 bottom-3.5 mr-11 gap-0 rounded-[18px] px-3.5 py-3 text-[.8125rem] leading-[1.45] [&_.lead]:text-[1.0625rem] [&_.lead]:leading-[1.3] [&_.lead]:font-bold [&_a]:font-bold [&_a]:underline">
         {!total && pct === 0 ? <p className="lead">Toca abajo lo que te acabas de pedir y ya está apuntado.</p> : <>
@@ -110,19 +133,9 @@ export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, 
   const drinks = n?.drinks.length ?? 0;
   const glasses = n?.waters.length ?? 0;
   const left = drinks - glasses;
-  const undoLast = () => {
-    const d = n!.drinks.findLast((x) => x.t === lastEvent(n!));
-    undoable(`${d ? describe(d) : 'Agua'}: fuera`, () => {
-      if (d) n!.drinks.splice(n!.drinks.indexOf(d), 1); else n!.waters.splice(n!.waters.indexOf(lastEvent(n!)), 1);
-      dropIfEmpty(n!);
-    });
-  };
-  const restart = () => undoable('Noche a cero', () => { S().nights.splice(S().nights.indexOf(n!), 1); });
   const finish = () => {
-    n!.end = Date.now();
-    commit();
+    undoable('Noche guardada', () => { n!.end = Date.now(); });
     location.hash = `n/${n!.id}`;
-    undoToast('Noche guardada', () => { n!.end = null; commit(); location.hash = 'noche'; });
   };
   return (
     <>
@@ -138,20 +151,7 @@ export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, 
           {!!n?.drinks.length && <Button variant="ghost" className="px-2.5" onClick={() => onShare(n)}><Share2 /><span className="tiny:sr-only">Compartir</span></Button>}
           <Button variant="ghost" className="px-2.5" onClick={water}><Droplet />Un agua</Button>
         </div>
-        <div className="mb-3 grid grid-cols-2 gap-2 [&>button]:px-2 [&>button]:text-[.8125rem] [&>button]:tracking-normal">
-          <Button variant="secondary" className="col-span-2" onClick={onBatch}><ListPlus />Apuntar varias de golpe</Button>
-          {n && <>
-            <Button variant="secondary" onClick={undoLast}><Undo2 className="tiny:hidden" />Borrar lo último</Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="secondary"><RotateCcw className="tiny:hidden" />Empezar de nuevo</Button></AlertDialogTrigger>
-              <AlertDialogContent size="sm" className="rounded-[22px] border-0 shadow-lift">
-                <AlertDialogHeader><AlertDialogTitle className="font-title text-2xl">¿Empezar de nuevo?</AlertDialogTitle>
-                  <AlertDialogDescription>Se borra lo de esta noche: {[breakdown(n), glasses && plural(glasses, 'vaso de agua', 'vasos de agua')].filter(Boolean).join(', ')}. Tu historial se queda como está.</AlertDialogDescription></AlertDialogHeader>
-                <AlertDialogFooter><AlertDialogCancel variant="secondary">Cancelar</AlertDialogCancel><AlertDialogAction onClick={restart}>Borrar</AlertDialogAction></AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </>}
-        </div>
+        <Button variant="secondary" className="mb-3 w-full" onClick={onBatch}><ListPlus />Apuntar varias de golpe</Button>
         {strong && (
           <Card role="note" className="mb-3 animate-in gap-1.5 rounded-2xl bg-jasmine px-4 py-3.5 text-ink duration-500 ease-out-expo fade-in zoom-in-95">
             <p><strong>Vas fuerte.</strong> Para un rato, bebe agua y come algo. No vuelvas a casa por tu cuenta.</p>

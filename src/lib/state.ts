@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { STRONG, bacAt, kcal, toPct } from '@/core/alcohol.js';
 import { setExtras } from '@/core/catalog.js';
+import { createHistory } from '@/core/history.js';
 import * as store from '@/core/store.js';
 
 export type Kind = 'copa' | 'birra' | 'chupito';
@@ -22,35 +23,56 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 
 export const S = () => demo ?? state;
 export const isDemo = () => !!demo;
-export const setBusy = (v: boolean) => { busy = v; };
+export const setBusy = (v: boolean) => { busy = v; if (!v) joined = false; };
 export function useApp() {
   useSyncExternalStore(subscribe, () => version);
   return S();
 }
 
+/* Lo que se deshace: las noches y cómo llegas hoy. Perfil, tema y extras no se tocan. */
+const undoPart = () => ({ nights: S().nights, how: S().how });
+const past = createHistory(undoPart());
+let joined = false; // lo que se retoca en la misma hoja cuenta como un solo paso
 let edits = 0;
-export function commit() {
+function save() {
   edits++;
   toast.dismiss(); // un «Deshacer» anterior ya no vale: se llevaría también este cambio
   if (!demo && !store.save(state)) toast('No se ha podido guardar. Libera espacio o sal del modo privado.');
   bump();
 }
-export function startDemo() { toast.dismiss(); demo = store.demo() as State; bump(); }
-export function stopDemo() { toast.dismiss(); demo = null; setExtras(state.extras); bump(); }
+export function commit() {
+  if (past.push(undoPart(), joined) && busy) joined = true;
+  save();
+}
+export function startDemo() { toast.dismiss(); demo = store.demo() as State; past.reset(undoPart()); bump(); }
+export function stopDemo() { toast.dismiss(); demo = null; setExtras(state.extras); past.reset(undoPart()); bump(); }
+
+function travel(to: ReturnType<typeof undoPart> | null) {
+  if (!to) return false;
+  Object.assign(S(), to);
+  save();
+  return true;
+}
+export const canUndo = () => past.canUndo();
+export const canRedo = () => past.canRedo();
+export const undo = () => { if (travel(past.undo())) toast('Deshecho', { duration: 2000 }); };
+export const redo = () => { if (travel(past.redo())) toast('Rehecho', { duration: 2000 }); };
 
 /** Aviso con «Deshacer». Caduca con cualquier cambio posterior, para no llevárselo por delante. */
-export function undoToast(text: string, restore: () => void) {
+function undoToast(text: string, restore: () => void) {
   const mine = edits;
   toast(text, { action: { label: 'Deshacer', onClick: () => { if (mine === edits) restore(); } } });
 }
 
-/** Copia de las noches para que el aviso pueda deshacer el cambio. */
+/** Un cambio que siempre es un paso propio y se puede deshacer también desde el aviso. */
 export function undoable(text: string, change: () => void) {
-  const before = structuredClone(S().nights);
   const hash = location.hash;
   change();
-  commit();
-  undoToast(text, () => { S().nights = before; commit(); location.hash = hash; });
+  joined = false;
+  const changed = past.push(undoPart());
+  save();
+  if (changed) undoToast(text, () => { travel(past.undo()); location.hash = hash; });
+  else toast(text);
 }
 
 /* ---------- tema ---------- */
@@ -91,6 +113,7 @@ export function addDrink(type: Kind) {
   navigator.vibrate?.(18);
   navigator.storage?.persist?.();
   commit();
+  joined = true; // se abre su hoja: apuntarla y ajustarla es un solo paso
   return { night: n, drink: d };
 }
 /** Hora desde la que se reparten: nunca antes de que acabase la noche anterior. */
@@ -145,22 +168,23 @@ export async function importData(file: File) {
 export function wipe() {
   const before = structuredClone(state);
   state = store.clean({ profile: state.profile, theme: state.theme }) as State;
-  commit();
-  undoToast('Todo borrado', () => { state = store.clean(before) as State; commit(); });
+  past.reset(undoPart()); // borrar todo es borrar todo: tampoco queda en el historial
+  save();
+  undoToast('Todo borrado', () => { state = store.clean(before) as State; past.reset(undoPart()); save(); });
 }
 
 /* ---------- reloj, pestañas y ruta ---------- */
 export function tick() {
   applyTheme();
   if (document.hidden) return;
-  if (store.autoClose(S())) commit(); else bump();
+  if (store.autoClose(S())) { past.sync(undoPart()); save(); } else bump();
 }
 export function startClock() {
   tick();
   setInterval(tick, 30e3);
   document.addEventListener('visibilitychange', tick);
   addEventListener('hashchange', tick);
-  addEventListener('storage', () => { if (!busy) { state = store.load() as State; if (demo) setExtras(demo.extras); applyTheme(); bump(); } });
+  addEventListener('storage', () => { if (!busy) { state = store.load() as State; if (demo) setExtras(demo.extras); else past.reset(undoPart()); applyTheme(); bump(); } });
 }
 export const useHash = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, () => location.hash.slice(1));
 

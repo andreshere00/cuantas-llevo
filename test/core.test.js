@@ -1,3 +1,4 @@
+import { createHistory } from '../src/core/history.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
@@ -142,4 +143,21 @@ test('varias de golpe: se reparten en orden, sin pasar de ahora y alternando tip
   assert.equal(new Set(out.map((d) => d.id)).size, 4);
   assert.ok(spread([[copa()], [b]], 7, 7).every((d) => d.t === 7));
   assert.deepEqual(spread([[], []], 0, H), []);
+});
+test('historial: deshacer, rehacer, pasos unidos y rama nueva', () => {
+  const h = createHistory([], 3);
+  assert.equal(h.undo(), null);
+  assert.equal(h.push([]), false);
+  h.push([1]); h.push([1, 2]); h.push([1, 5], true);
+  assert.deepEqual(h.undo(), [1]);
+  assert.deepEqual(h.redo(), [1, 5]);
+  h.undo(); h.sync([1, 0]);
+  assert.ok(h.canRedo());
+  h.push([9]);
+  assert.equal(h.canRedo(), false);
+  assert.deepEqual(h.undo(), [1, 0]);
+  for (let i = 0; i < 9; i++) h.push([i, i]);
+  let n = 0; while (h.undo()) n++;
+  assert.equal(n, 3);
+  h.reset([]); assert.ok(!h.canUndo() && !h.canRedo());
 });
