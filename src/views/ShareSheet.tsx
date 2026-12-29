@@ -9,6 +9,7 @@ import { DrawerFooter } from '@/components/ui/drawer';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { COLORS, ORDER, breakdown, calories, count, longDay, maxLevel, nf, pctText } from '@/lib/format';
 import { S, bodyOf, current, type Night } from '@/lib/state';
+import { GitHubLinks } from './GitHubLinks';
 import { Sheet } from './Sheet';
 
 function summary(n: Night) {
@@ -77,6 +78,7 @@ export function ShareSheet({ open, night, onClose }: { open: boolean; night: Nig
           {nets.map(([name, href]) => <Button key={name} asChild variant="secondary" className={link}><a href={href} target="_blank" rel="noopener">{name}</a></Button>)}
           <Button variant="secondary" className={link} onClick={copy}><span aria-live="polite">{copied}</span></Button>
         </div>
+        <div className="mt-3 w-full"><GitHubLinks /></div>
       </div>
     </Sheet>
   );

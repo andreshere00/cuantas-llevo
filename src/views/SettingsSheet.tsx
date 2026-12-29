@@ -1,4 +1,4 @@
-import { Star, SunMoon, Trash2, User, Utensils, X } from 'lucide-react';
+import { SunMoon, Trash2, User, Utensils, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { BURN, HABITS } from '@/core/alcohol.js';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -10,17 +10,13 @@ import { Input } from '@/components/ui/input';
 import { countsText, howText, nf, pctText } from '@/lib/format';
 import { S, canInstall, commit, current, exportData, howNow, importData, install, openNight, setTheme, themePref, wipe } from '@/lib/state';
 import { Choices, Field, Fine, Stepper } from '@/parts';
+import { GitHubLinks } from './GitHubLinks';
 import { HowFields } from './HowSheet';
 import { Sheet } from './Sheet';
 
 const SEXES = [['hombre', 'Hombre'], ['mujer', 'Mujer'], ['media', 'Media']] as [string, string][];
 const THEMES = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']] as [string, string][];
 const nameOf = (list: [string, string][], id: string) => list.find(([k]) => k === id)![1];
-
-const GITHUB = 'https://github.com/andreshere00';
-const REPO = `${GITHUB}/cuantas-llevo`;
-// Lucide ya no trae logos de marcas.
-const GitHubMark = () => <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>;
 
 /** Apartado plegable: el nombre y, debajo, lo que hay puesto ahora. */
 function Section({ id, icon, title, now, children }: { id: string; icon: ReactNode; title: string; now: string; children: ReactNode }) {
@@ -112,12 +108,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           <p className="mt-3 max-w-[65ch] text-muted-foreground">La medicación o la salud también influyen y no se cuentan, así que no sirve para decidir si puedes conducir ni como dato médico.</p>
         </CollapsibleContent>
       </Collapsible>
-      <h3 className="mt-6">¿Te mola la app?</h3>
-      <Fine>Dale una estrella al repositorio. Se abre GitHub: toca «Star» allí, con tu cuenta.</Fine>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button asChild className="bg-jasmine px-2 text-ink hover:bg-jasmine"><a className="no-underline" href={REPO} target="_blank" rel="noreferrer"><Star className="fill-current" />Dar estrella</a></Button>
-        <Button asChild variant="secondary" className="px-2"><a className="no-underline" href={GITHUB} target="_blank" rel="noreferrer"><GitHubMark />Mi GitHub</a></Button>
-      </div>
+      <div className="mt-6"><GitHubLinks /></div>
       <AlertDialog>
         <AlertDialogTrigger asChild><Button variant="ghost" className="mt-3 w-full text-destructive"><Trash2 />Borrar todo</Button></AlertDialogTrigger>
         <AlertDialogContent size="sm" className="rounded-[22px] border-0 shadow-lift">
