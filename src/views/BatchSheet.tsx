@@ -2,16 +2,19 @@ import { ChevronRight, Droplet } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { bacAt, toPct } from '@/core/alcohol.js';
 import { COCKTAILS, KINDS, PRESETS, TYPES, describe, recipe } from '@/core/catalog.js';
-import { carried, spread } from '@/core/store.js';
+import { carried, lastTime, spread } from '@/core/store.js';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DrawerFooter } from '@/components/ui/drawer';
-import { HOUR, capital, nf, pctText, plural } from '@/lib/format';
-import { S, addMany, batchStart, bodyNow, type Kind } from '@/lib/state';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { HOUR, capital, hhmm, nf, pctText, plural } from '@/lib/format';
+import { S, addMany, batchMin, bodyNow, type Kind } from '@/lib/state';
 import { Choices, Field, Fine, Glass, Stepper } from '@/parts';
 import { Sheet } from './Sheet';
 
 const MAX = 20;
+const PACE = HOUR / 2;
 const wine = (kind: string, size = 1) => ({ type: 'birra', kind, ml: KINDS.birra[kind].sizes[size][1] });
 const shot = (kind: string) => ({ type: 'chupito', kind, ml: 30 });
 const mix = (id: string) => ({ type: 'copa', ...recipe(id) });
@@ -26,7 +29,8 @@ const groups = (): [Kind, any[], any[]][] => [
 export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [list] = useState(groups);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [ago, setAgo] = useState('2');
+  // Sin tocar nada: una cada 30 min hasta ahora. `from` y `to` son horas puestas a mano.
+  const [when, setWhen] = useState({ from: '', to: '', together: false });
   const step = (key: string) => (by: number) => setCounts((c) => ({ ...c, [key]: Math.min(MAX, Math.max(0, (c[key] ?? 0) + by)) }));
   const row = (key: string, name: string, icon: ReactNode) => (
     <li key={key} className="flex min-h-[60px] items-center gap-3 py-1.5">
@@ -39,19 +43,35 @@ export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const total = picked.flat().length;
   const waters = counts.agua ?? 0;
   const now = Date.now();
-  const drinks = spread(picked, batchStart(Number(ago) * HOUR), now);
+  const end = when.to ? lastTime(when.to, now) : now;
+  const from = when.together ? end : when.from ? lastTime(when.from, end) : end - (total || waters) * PACE;
+  const min = batchMin();
+  const start = Math.min(end, Math.max(from, min));
+  const clash = end < min;
+  const drinks = spread(picked, start, end);
+  const gap = total > 1 ? Math.round((end - start) / total / 60e3) : 0;
+  const every = gap >= 60 ? `${Math.floor(gap / 60)} h${gap % 60 ? ` ${gap % 60} min` : ''}` : `${gap} min`;
+  const time = (id: string, text: string, value: number, set: (v: string) => void) => (
+    <div className="min-w-0"><Label htmlFor={id} className="mb-1 leading-normal font-semibold">{text}</Label>
+      <Input id={id} type="time" value={hhmm(value)} aria-invalid={clash} aria-describedby="b-when" className="appearance-none text-center tiny:px-1 tiny:text-base tiny:[&::-webkit-calendar-picker-indicator]:hidden font-semibold tabular-nums dark:[color-scheme:dark]" onChange={(e) => { if (e.target.value) set(e.target.value); }} /></div>
+  );
   const bac = bacAt([...carried(S(), now), ...drinks], now, S().profile);
   const what = [total && plural(total, 'bebida', 'bebidas'), waters && plural(waters, 'agua', 'aguas')].filter(Boolean).join(' y ');
   return (
     <Sheet open={open} onClose={onClose} title="Apuntar varias" footer={
       <DrawerFooter className="flex-col gap-2">
-        {total > 0 && <p className="text-center text-sm" aria-live="polite">Irías por el <b>{pctText(toPct(bac, bodyNow()))}</b>, con {nf(bac, 2)} g/L ahora mismo</p>}
-        <Button size="lg" className="w-full" disabled={!what} onClick={() => { onClose(); addMany(drinks, waters, Number(ago) * HOUR); }}>{what ? `Apuntar ${what}` : 'Suma lo que has bebido'}</Button>
+        {total > 0 && <p className="text-center text-sm" aria-live="polite">Ahora irías por el <b>{pctText(toPct(bac, bodyNow()))}</b>, con {nf(bac, 2)} g/L</p>}
+        <Button size="lg" className="w-full" disabled={!what || clash} onClick={() => { onClose(); addMany(drinks, waters, start, end); }}>{what ? `Apuntar ${what}` : 'Suma lo que has bebido'}</Button>
       </DrawerFooter>
     }>
-      <Field label="¿Cuándo empezaste con estas?">
-        <Choices label="Cuándo" grid={5} className="[&_button]:text-[.8125rem] [&_button]:tracking-normal" value={ago} onChange={setAgo} options={[['0', 'Ahora'], ['1', '1 h'], ['2', '2 h'], ['3', '3 h'], ['5', '5 h']]} />
-        <Fine>{ago === '0' ? 'Se apuntan todas a esta hora.' : 'Se reparten entre entonces y ahora.'} Luego puedes cambiar cada una en el registro.</Fine>
+      <Field label="¿Entre qué horas?">
+        <div className="mb-2.5 grid grid-cols-2 gap-2.5">
+          {time('b-from', 'Desde', from, (v) => setWhen({ from: v, to: when.to, together: false }))}
+          {time('b-to', 'Hasta', end, (v) => setWhen({ ...when, to: v }))}
+        </div>
+        <Choices label="Ritmo" grid={2} className="[&_button]:px-1 [&_button]:text-[.8125rem] [&_button]:tracking-normal" value={when.together ? 'juntas' : when.from ? null : 'ritmo'} onChange={(v) => setWhen({ from: '', to: when.to, together: v === 'juntas' })} options={[['ritmo', 'Una cada 30 min'], ['juntas', 'Todas a la vez']]} />
+        <div id="b-when" aria-live="polite"><Fine>{clash ? <b className="text-destructive">A esa hora ya tienes otra noche guardada, que acabó a las {hhmm(min - 60e3)}. Pon una hora posterior.</b>
+          : <>{from < min && `La noche anterior acabó a las ${hhmm(min - 60e3)}, así que se cuentan desde ahí. `}{!total && !waters && !when.from && !when.together ? 'Si no pones hora, contamos una cada 30 minutos.' : end - start < 60e3 ? `Se apuntan todas a las ${hhmm(end)}.` : gap ? `La primera a las ${hhmm(start)} y luego una cada ${every}.` : 'Se reparten entre esas dos horas.'} Luego puedes cambiar cada una en el registro.</>}</Fine></div>
       </Field>
       {list.map(([t, main, more]) => (
         <section key={t} aria-label={TYPES[t].label}>

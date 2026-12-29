@@ -118,6 +118,15 @@ export function hangoverDue(state, now = Date.now()) {
   return since >= 6 * HOUR && since < 72 * HOUR ? n : null;
 }
 
+/** Última vez que fueron las «hh:mm» sin pasar de `limit`: hoy o, si aún no han llegado, ayer. */
+export function lastTime(text, limit) {
+  const [h, m] = text.split(':').map(Number);
+  const d = new Date(limit);
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > limit) d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+
 /** Reparte varias bebidas entre `start` y `now`, alternando tipos. `groups`: una lista por tipo. */
 export function spread(groups, start, now) {
   const mixed = groups.flatMap((g) => g.map((d, i) => ({ d, at: (i + 0.5) / g.length }))).sort((a, b) => a.at - b.at);

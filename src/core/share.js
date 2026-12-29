@@ -1,4 +1,5 @@
 // Tarjeta vertical (formato story) y texto para compartir la noche.
+import { MAX_PCT } from './alcohol.js';
 import { discoBall, garland, glass, lemon } from './art.js';
 
 const W = 1080, H = 1920;
@@ -54,7 +55,7 @@ export async function shareCard(n, show) {
   }
 
   // Líquido, a la altura del porcentaje si se enseña
-  const line = 1290 - Math.min(1, (show.pct ? n.pctValue : 45) / 100) * 420;
+  const line = 1290 - Math.min(1, (show.pct ? n.pctValue : 90) / MAX_PCT) * 420;
   const wave = (dy, amp, shift, color) => {
     c.fillStyle = color;
     c.beginPath(); c.moveTo(0, H);

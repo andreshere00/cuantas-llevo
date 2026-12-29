@@ -18,7 +18,7 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 export const count = (n: Night | null, type: Kind) => n?.drinks.filter((d) => d.type === type).length ?? 0;
 export const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((x, y) => x + f(y), 0);
 export const calories = (n: Night) => sum(n.drinks, kcal);
-export const pctText = (p: number) => (p > 100 ? '+100%' : `${p}%`);
+export { pctText } from '@/core/alcohol.js';
 export const maxLevel = (n: Night) => Math.max(0, ...n.drinks.map((d) => d.level ?? 0));
 export const breakdown = (n: Night) => ORDER.filter((t) => count(n, t)).map((t) => plural(count(n, t), TYPES[t].one, TYPES[t].many)).join(', ');
 

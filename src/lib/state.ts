@@ -116,19 +116,22 @@ export function addDrink(type: Kind) {
   joined = true; // se abre su hoja: apuntarla y ajustarla es un solo paso
   return { night: n, drink: d };
 }
-/** Hora desde la que se reparten: nunca antes de que acabase la noche anterior. */
-export function batchStart(ago: number) {
+/** Antes de esta hora ya está la noche anterior, que no se pisa. */
+export function batchMin() {
   const prev = S().nights.findLast((n) => n.end);
-  return Math.min(Date.now(), Math.max(Date.now() - ago, prev ? store.lastEvent(prev) + 60e3 : 0));
+  return prev ? store.lastEvent(prev) + 60e3 : 0;
 }
-export function addMany(drinks: Drink[], waters: number, ago: number) {
-  const now = Date.now();
-  const start = batchStart(ago);
-  undoable(`Apuntado: ${[drinks.length && `${drinks.length} de golpe`, waters && `${waters} de agua`].filter(Boolean).join(' y ')}`, () => {
+export function addMany(drinks: Drink[], waters: number, start: number, end: number) {
+  const what = [drinks.length && `${drinks.length} de golpe`, waters && `${waters} de agua`].filter(Boolean).join(' y ');
+  // Si todo pasó hace rato, la noche entra ya terminada: se decide antes para poder contarlo.
+  const n = openNight();
+  const old = Date.now() - Math.max(end, n ? store.lastEvent(n) : 0) > store.AUTO_CLOSE;
+  undoable(`Apuntado: ${what}${old ? ', en el historial' : ''}`, () => {
     const n = ensureNight();
     n.drinks = [...n.drinks, ...drinks].sort((a, b) => a.t - b.t);
     // El milisegundo de más evita dos vasos con la misma hora.
-    n.waters = [...n.waters, ...Array.from({ length: waters }, (_, i) => Math.round(start + ((now - start) * i) / waters) + i)].sort((a, b) => a - b);
+    n.waters = [...n.waters, ...Array.from({ length: waters }, (_, i) => Math.round(start + ((end - start) * i) / waters) + i)].sort((a, b) => a - b);
+    if (old) n.end = store.lastEvent(n);
   });
 }
 export function remember(d: Drink) {

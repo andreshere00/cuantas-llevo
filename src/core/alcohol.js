@@ -6,6 +6,7 @@ export const KCAL_PER_GRAM = 7.1;
 // g/L que se eliminan por hora. La media ronda 0,15; usamos algo menos para no quedarnos cortos.
 export const BURN = 0.12;
 export const FULL = 2; // g/L que equivalen al 100 % de borrachera
+export const MAX_PCT = 200; // tope del medidor; por encima se enseña «+200%»
 /** Costumbre: cambia cuánto se nota (g/L para llegar al 100 %), nunca el alcohol en sangre. */
 export const HABITS = {
   nada: { emoji: '🐣', name: 'No bebo nada', full: 1.5 },
@@ -70,6 +71,7 @@ export const peakBac = (drinks, profile) =>
 
 export const fullOf = (profile) => (HABITS[profile?.habit]?.full ?? FULL) / factorOf(profile);
 export const toPct = (bac, profile) => Math.round((bac / fullOf(profile)) * 100);
+export const pctText = (p) => (p > MAX_PCT ? `+${MAX_PCT}%` : `${p}%`);
 export const clearAt = (bac, t) => t + (bac / BURN) * HOUR;
 
 /** Puntos [t, %] para dibujar la curva: diente de sierra con un salto por bebida. */

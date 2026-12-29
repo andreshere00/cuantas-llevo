@@ -1,6 +1,6 @@
 import { ChevronRight, Droplet, ListPlus, Moon, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
-import { HABITS, clearAt, factorOf } from '@/core/alcohol.js';
+import { HABITS, MAX_PCT, clearAt, factorOf } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
 import { TYPES } from '@/core/catalog.js';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -53,7 +53,7 @@ function Tank({ onSettings }: { onSettings: () => void }) {
   }, []);
   const tilt = face > 2 ? (face - 2) * (total % 2 ? 0.7 : -0.7) : 0;
   return (
-    <div ref={tank} data-strong={strong} className="tank relative isolate overflow-hidden" style={{ '--p': Math.min(1, pct / 100) } as any}>
+    <div ref={tank} data-strong={strong} className="tank relative isolate overflow-hidden" style={{ '--p': Math.min(1, pct / MAX_PCT) } as any}>
       <Art svg={rays} className={cn('absolute top-[calc(env(safe-area-inset-top)+42px)] left-1/2 -z-20 -mt-[460px] -ml-[460px] size-[920px] animate-spin transition-opacity [animation-duration:90s]', strong && 'opacity-35')} />
       <Art svg={ball} className="absolute top-[env(safe-area-inset-top)] left-1/2 z-2 -ml-[29px] w-[58px] drop-shadow-[0_0_14px_rgb(219_254_135/.4)] short:-ml-[22px] short:w-11" />
       <div className={cn('tank-liquid absolute inset-0 -z-10', flow)} aria-hidden="true">
@@ -67,8 +67,8 @@ function Tank({ onSettings }: { onSettings: () => void }) {
         </div>
       </div>
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        {[100, 75, 50, 25].map((m) => (
-          <i key={m} style={{ '--at': m / 100 } as any} className={cn('tank-mark absolute right-3 flex -translate-y-1/2 items-center gap-1.5 text-[.8125rem] font-semibold not-italic tabular-nums transition-[color,opacity] delay-300 duration-300 after:h-0.5 after:w-2.5 after:rounded-full after:bg-current', m < pct && 'text-on-liquid', Math.abs(m - pct) < 8 && 'opacity-0')}>{m}</i>
+        {[200, 150, 100, 50].map((m) => (
+          <i key={m} style={{ '--at': m / MAX_PCT } as any} className={cn('tank-mark absolute right-3 flex -translate-y-1/2 items-center gap-1.5 text-[.8125rem] font-semibold not-italic tabular-nums transition-[color,opacity] delay-300 duration-300 after:h-0.5 after:w-2.5 after:rounded-full after:bg-current', m < pct && 'text-on-liquid', Math.abs(m - pct) < 16 && 'opacity-0')}>{m}</i>
         ))}
       </div>
       <div className={cn('tank-float pointer-events-none absolute inset-0', flow)}>

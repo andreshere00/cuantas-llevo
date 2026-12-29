@@ -1,9 +1,9 @@
 import { createHistory } from '../src/core/history.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, toPct } from '../src/core/alcohol.js';
+import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, pctText, toPct } from '../src/core/alcohol.js';
 import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
-import { autoClose, clean, demo, hangoverDue, howAt, merge, openNight, spread, themeAt } from '../src/core/store.js';
+import { autoClose, clean, demo, hangoverDue, howAt, merge, lastTime, openNight, spread, themeAt } from '../src/core/store.js';
 import { shareText } from '../src/core/share.js';
 
 const H = 3600e3;
@@ -160,4 +160,13 @@ test('historial: deshacer, rehacer, pasos unidos y rama nueva', () => {
   let n = 0; while (h.undo()) n++;
   assert.equal(n, 3);
   h.reset([]); assert.ok(!h.canUndo() && !h.canRedo());
+});
+test('el medidor llega al 200%', () => {
+  assert.deepEqual([0, 100, 137, 200, 201].map(pctText), ['0%', '100%', '137%', '200%', '+200%']);
+});
+test('«hh:mm» es siempre la última vez que fue esa hora', () => {
+  const limit = new Date(2026, 5, 10, 1, 30).getTime();
+  assert.equal(lastTime('01:30', limit), limit);
+  assert.equal(lastTime('00:15', limit), new Date(2026, 5, 10, 0, 15).getTime());
+  assert.equal(lastTime('22:00', limit), new Date(2026, 5, 9, 22, 0).getTime());
 });

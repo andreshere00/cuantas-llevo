@@ -143,7 +143,7 @@
 
 /* El depósito: la pantalla se llena según el porcentaje. Solo geometría; el movimiento son utilidades. */
 @layer components {
-  .tank { --p: 0; --top: 236px; --facts: 84px; height: calc(100svh - var(--dock) - 62px); min-height: 392px; }
+  .tank { --p: 0; --top: 248px; --facts: 84px; height: calc(100svh - var(--dock) - 62px); min-height: 392px; }
   .tank-liquid { transform: translateY(calc(100% + 24px - var(--p) * (100% + 24px - var(--top)))); }
   .tank-float { transform: translateY(min(calc(100% - var(--p) * (100% - var(--top))), calc(100% - var(--facts) - 54px))); }
   .tank-mark { top: calc(100% - var(--at) * (100% - var(--top))); }
