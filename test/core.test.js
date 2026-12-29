@@ -1,7 +1,7 @@
 import { createHistory } from '../src/core/history.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacAt, clearAt, curve, factorOf, grams, kcal, mixerMl, pctText, toPct } from '../src/core/alcohol.js';
+import { bacAt, clearAt, curve, factorOf, grams, kcal, isStrong, mixerMl, pctAt, pctOf, pctText, toPct } from '../src/core/alcohol.js';
 import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../src/core/catalog.js';
 import { autoClose, clean, demo, hangoverDue, howAt, merge, lastTime, openNight, spread, themeAt } from '../src/core/store.js';
 import { shareText } from '../src/core/share.js';
@@ -169,4 +169,28 @@ test('«hh:mm» es siempre la última vez que fue esa hora', () => {
   assert.equal(lastTime('01:30', limit), limit);
   assert.equal(lastTime('00:15', limit), new Date(2026, 5, 10, 0, 15).getTime());
   assert.equal(lastTime('22:00', limit), new Date(2026, 5, 9, 22, 0).getTime());
+});
+test('el tentempié rebaja lo que se bebe cerca, no lo anterior, y no toca los g/L ni el aviso', () => {
+  const con = { ...p, snacks: [2 * H] };
+  assert.equal(pctOf(copa(0), con), pctOf(copa(0), p));
+  assert.ok(pctOf(copa(2 * H), con) < pctOf(copa(2 * H), p));
+  assert.equal(pctOf(copa(4 * H + 1), con), pctOf(copa(0), p));
+  const lote = [copa(2 * H, { ml: 300 })];
+  assert.ok(Math.abs(pctAt(lote, 2 * H, con) / pctAt(lote, 2 * H, p) - 0.87) < 0.01);
+  assert.equal(bacAt(lote, 2 * H, con), bacAt(lote, 2 * H, p));
+  assert.ok(isStrong(70, 1.2, { ...p, habit: 'nada' }));
+});
+test('cada piti suma un poco, con tope, y se pasa a las 2 h', () => {
+  const lote = [copa(0, { ml: 500 })];
+  const at = (smokes, t = H) => pctAt(lote, t, { ...p, smokes });
+  const base = at([]);
+  assert.ok(at([H]) > base && at([H - 2, H - 1, H]) > at([H]));
+  assert.equal(at(Array(5).fill(H)), at(Array(20).fill(H)));
+  assert.equal(at([0], 2 * H), at([], 2 * H));
+  assert.equal(at([2 * H]), base);
+});
+test('tentempiés y pitis se guardan y las noches viejas siguen valiendo', () => {
+  const n = clean({ nights: [{ drinks: [copa(5)], waters: [7], end: 9 }, { drinks: [], smokes: [30, 'x', 20], snacks: '<b>' }] }).nights;
+  assert.deepEqual([n[0].snacks, n[0].smokes, n[0].waters], [[], [], [7]]);
+  assert.deepEqual([n[1].smokes, n[1].snacks], [[20, 30], []]);
 });

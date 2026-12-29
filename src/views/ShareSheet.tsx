@@ -1,6 +1,6 @@
 import { Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { STRONG, bacAt, toPct } from '@/core/alcohol.js';
+import { bacAt, isStrong, pctAt } from '@/core/alcohol.js';
 import { TYPES } from '@/core/catalog.js';
 import { shareCard, shareText } from '@/core/share.js';
 import { carried, nightStart } from '@/core/store.js';
@@ -17,11 +17,11 @@ function summary(n: Night) {
   const start = nightStart(n);
   const pool = carried(S(), start).filter((d) => d.t < start || n.drinks.includes(d));
   const bac = open ? current().bac : Math.max(...n.drinks.map((d) => bacAt(pool, d.t, p)));
-  const pct = toPct(bac, p);
+  const pct = open ? current().pct : Math.max(...n.drinks.map((d) => pctAt(pool, d.t, p)));
   const level = (open ? n.drinks.findLast((d) => d.level)?.level : maxLevel(n)) || null;
   return {
     open, level, pctValue: pct, pct: pctText(pct), total: n.drinks.length, types: n.drinks.map((d) => d.type), breakdown: breakdown(n),
-    kcal: nf(calories(n)), date: longDay(n), strong: pct >= 75 || bac >= STRONG || (level ?? 0) >= 9,
+    kcal: nf(calories(n)), date: longDay(n), strong: isStrong(pct, bac, p, level),
     counts: ORDER.map((t) => ({ count: count(n, t), label: TYPES[t].label, color: t === 'chupito' ? '#cfdbea' : COLORS[t], config: n.drinks.findLast((d) => d.type === t) ?? { type: t, ...S().last[t] } })),
   };
 }

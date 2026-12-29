@@ -1,13 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
-import { STRONG, bacAt, kcal, toPct } from '@/core/alcohol.js';
+import { bacAt, isStrong, kcal, pctAt } from '@/core/alcohol.js';
 import { setExtras } from '@/core/catalog.js';
 import { createHistory } from '@/core/history.js';
+import { countsText } from '@/lib/format';
 import * as store from '@/core/store.js';
 
 export type Kind = 'copa' | 'birra' | 'chupito';
 export type Drink = { id: string; t: number; type: Kind; kind: string; ml: number; level: number | null; mixer?: string; ice?: number; lemon?: boolean };
-export type Night = { id: string; drinks: Drink[]; waters: number[]; end: number | null; how: How | null; hangover: number | null };
+export type Night = { id: string; drinks: Drink[]; waters: number[]; snacks: number[]; smokes: number[]; end: number | null; how: How | null; hangover: number | null };
+export type Moment = 'waters' | 'snacks' | 'smokes';
 export type How = { food: string; sleep: string; period: string };
 export type Extra = { id: string; name: string; ml: number; abv: number; extra: number; hidden: boolean };
 export type State = { profile: { kg: number; sex: string; habit: string; set: boolean }; last: Record<Kind, any>; theme: string; extras: Extra[]; how: (How & { t: number }) | null; nights: Night[] };
@@ -65,10 +67,11 @@ function undoToast(text: string, restore: () => void) {
 }
 
 /** Un cambio que siempre es un paso propio y se puede deshacer también desde el aviso. */
-export function undoable(text: string, change: () => void) {
+export function undoable(label: string | (() => string), change: () => void) {
   const hash = location.hash;
   change();
   joined = false;
+  const text = typeof label === 'string' ? label : label();
   const changed = past.push(undoPart());
   save();
   if (changed) undoToast(text, () => { travel(past.undo()); location.hash = hash; });
@@ -88,8 +91,8 @@ export function setTheme(theme: string) { state.theme = theme; store.save(state)
 export const openNight = () => store.openNight(S()) as Night | null;
 export const howNow = () => store.howAt(S()) as How | null;
 /** Perfil con lo propio de una noche: es lo que piden los cálculos de porcentaje. */
-export const bodyOf = (n: Night) => ({ ...S().profile, how: n.how });
-export const bodyNow = () => ({ ...S().profile, how: howNow() });
+export const bodyOf = (n: Night) => ({ ...S().profile, how: n.how, snacks: n.snacks, smokes: n.smokes });
+export const bodyNow = () => { const n = openNight(); return { ...S().profile, how: howNow(), snacks: n?.snacks ?? [], smokes: n?.smokes ?? [] }; };
 export function setHow(o: Partial<How>) {
   const how = { food: 'normal', sleep: 'normal', period: 'no', ...howNow(), ...o };
   S().how = { ...how, t: Date.now() };
@@ -100,11 +103,11 @@ export function setHow(o: Partial<How>) {
 export const hangoverDue = () => store.hangoverDue(S()) as Night | null;
 export function ensureNight() {
   let n = openNight();
-  if (!n) { n = { id: store.uid(), drinks: [], waters: [], end: null, how: howNow(), hangover: null }; S().nights.push(n); }
+  if (!n) { n = { id: store.uid(), drinks: [], waters: [], snacks: [], smokes: [], end: null, how: howNow(), hangover: null }; S().nights.push(n); }
   return n;
 }
 export function dropIfEmpty(n: Night) {
-  if (!n.drinks.length && !n.waters.length) S().nights.splice(S().nights.indexOf(n), 1);
+  if (!store.events(n).length) S().nights.splice(S().nights.indexOf(n), 1);
 }
 export function addDrink(type: Kind) {
   const n = ensureNight();
@@ -121,16 +124,18 @@ export function batchMin() {
   const prev = S().nights.findLast((n) => n.end);
   return prev ? store.lastEvent(prev) + 60e3 : 0;
 }
-export function addMany(drinks: Drink[], waters: number, start: number, end: number) {
-  const what = [drinks.length && `${drinks.length} de golpe`, waters && `${waters} de agua`].filter(Boolean).join(' y ');
+export type Counts = Record<Moment, number>;
+/** Reparte `count` momentos. El milisegundo de más evita dos con la misma hora. */
+export const spreadMoments = (count: number, start: number, end: number) => Array.from({ length: count }, (_, i) => Math.round(start + ((end - start) * i) / count) + i);
+export function addMany(drinks: Drink[], extra: Counts, start: number, end: number) {
+  const what = [drinks.length && `${drinks.length} de golpe`, countsText(extra)].filter(Boolean).join(' y ');
   // Si todo pasó hace rato, la noche entra ya terminada: se decide antes para poder contarlo.
   const n = openNight();
   const old = Date.now() - Math.max(end, n ? store.lastEvent(n) : 0) > store.AUTO_CLOSE;
   undoable(`Apuntado: ${what}${old ? ', en el historial' : ''}`, () => {
     const n = ensureNight();
     n.drinks = [...n.drinks, ...drinks].sort((a, b) => a.t - b.t);
-    // El milisegundo de más evita dos vasos con la misma hora.
-    n.waters = [...n.waters, ...Array.from({ length: waters }, (_, i) => Math.round(start + ((end - start) * i) / waters) + i)].sort((a, b) => a - b);
+    for (const k of store.MOMENTS as Moment[]) n[k] = [...n[k], ...spreadMoments(extra[k], start, end)].sort((a, b) => a - b);
     if (old) n.end = store.lastEvent(n);
   });
 }
@@ -144,11 +149,12 @@ export function current() {
   const now = Date.now();
   const n = openNight();
   const bac = bacAt(store.carried(S(), now), now, S().profile);
-  const pct = toPct(bac, bodyNow());
+  const body = bodyNow();
+  const pct = pctAt(store.carried(S(), now), now, body);
   const level = n?.drinks.findLast((d) => d.level)?.level ?? 0;
   // Sin nivel marcado, la cara del limón sale de la estimación.
   const face = level || Math.min(10, Math.round(pct / 10));
-  return { now, n, bac, pct, level, face, total: n?.drinks.length ?? 0, kcal: n ? n.drinks.reduce((a, d) => a + kcal(d), 0) : 0, strong: level >= 9 || pct >= 75 || bac >= STRONG };
+  return { now, n, bac, pct, level, face, total: n?.drinks.length ?? 0, kcal: n ? n.drinks.reduce((a, d) => a + kcal(d), 0) : 0, strong: isStrong(pct, bac, body, level) };
 }
 
 /* ---------- copia de seguridad ---------- */

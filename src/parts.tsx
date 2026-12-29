@@ -1,12 +1,12 @@
-import { ChevronRight, Droplet, Minus, Plus, X } from 'lucide-react';
+import { ChevronRight, Cigarette, Droplet, Minus, Plus, Sandwich, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { kcal, rise, toPct } from '@/core/alcohol.js';
+import { kcal, pctOf } from '@/core/alcohol.js';
 import { glass, lemon } from '@/core/art.js';
 import { describe } from '@/core/catalog.js';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { COLORS, hhmm, nf } from '@/lib/format';
-import { bodyOf, dropIfEmpty, undoable, type Drink, type Night } from '@/lib/state';
+import { bodyOf, dropIfEmpty, undoable, type Drink, type Moment, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
 
 export { COLORS };
@@ -76,26 +76,31 @@ export function RowText({ title, children }: { title: ReactNode; children: React
   return <span className="min-w-0 flex-1"><strong className="block text-base font-bold wrap-anywhere">{title}</strong><span className="text-[.8125rem] text-muted-foreground">{children}</span></span>;
 }
 
+export const MOMENT_UI = {
+  waters: { icon: Droplet, name: 'Agua', the: 'el agua' },
+  snacks: { icon: Sandwich, name: 'Tentempié', the: 'el tentempié' },
+  smokes: { icon: Cigarette, name: 'Piti', the: 'el piti' },
+};
 export function LogList({ night, onEdit }: { night: Night; onEdit: (n: Night, d: Drink) => void }) {
   const p = bodyOf(night);
-  const rows = [...night.drinks.map((d) => ({ t: d.t, d })), ...night.waters.map((t) => ({ t, d: null as Drink | null }))].sort((a, b) => b.t - a.t);
+  const rows = [...night.drinks.map((d) => ({ t: d.t, k: 'waters' as Moment, d: d as Drink | null })), ...(Object.keys(MOMENT_UI) as Moment[]).flatMap((k) => night[k].map((t) => ({ t, k, d: null as Drink | null })))].sort((a, b) => b.t - a.t);
   return (
     <ul className="divide-y">
-      {rows.map(({ t, d }, i) => d ? (
+      {rows.map(({ t, k, d }, i) => { const { icon: Icon, name, the } = MOMENT_UI[k]; return d ? (
         <li key={d.id} className={enter} style={stagger(i)}>
           <button type="button" className={cn(rowClass, 'active:bg-accent')} onClick={() => onEdit(night, d)}>
             <Glass d={d} className="w-[38px]" />
-            <RowText title={describe(d)}>{hhmm(d.t)}, {nf(kcal(d))} kcal, +{toPct(rise(d, p), p)}%</RowText>
+            <RowText title={describe(d)}>{hhmm(d.t)}, {nf(kcal(d))} kcal, +{pctOf(d, p)}%</RowText>
             {d.level ? <LevelBadge level={d.level} /> : <span className="font-bold text-primary">¿Nivel?</span>}
           </button>
         </li>
       ) : (
-        <li key={`w${t}`} className={cn(rowClass, enter)} style={stagger(i)}>
-          <Droplet className="h-7 w-[38px] shrink-0 text-muted-foreground" />
-          <RowText title="Agua">{hhmm(t)}</RowText>
-          <Button variant="ghost" size="icon" aria-label={`Quitar el agua de las ${hhmm(t)}`} onClick={() => undoable('Agua: fuera', () => { night.waters.splice(night.waters.indexOf(t), 1); dropIfEmpty(night); })}><X /></Button>
+        <li key={`${k}${t}`} className={cn(rowClass, enter)} style={stagger(i)}>
+          <Icon className="h-7 w-[38px] shrink-0 text-muted-foreground" />
+          <RowText title={name}>{hhmm(t)}</RowText>
+          <Button variant="ghost" size="icon" aria-label={`Quitar ${the} de las ${hhmm(t)}`} onClick={() => undoable(`${name}: fuera`, () => { night[k].splice(night[k].indexOf(t), 1); dropIfEmpty(night); })}><X /></Button>
         </li>
-      ))}
+      ); })}
     </ul>
   );
 }

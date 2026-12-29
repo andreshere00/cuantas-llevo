@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { kcal, peakBac, toPct } from '@/core/alcohol.js';
+import { kcal, peakPct } from '@/core/alcohol.js';
 import { HANGOVERS, KINDS, LOADS, TYPES, describe, loadOf } from '@/core/catalog.js';
 import { nightStart } from '@/core/store.js';
 import { Card } from '@/components/ui/card';
@@ -58,8 +58,9 @@ function Report({ nights }: { nights: Night[] }) {
   const mean = (a: Night[]) => sum(a, (n) => n.hangover!) / a.length;
   const stats = [
     ['Noches', nights.length], ['Bebidas por noche', nf(drinks.length / nights.length, 1)], ['Calorías', nf(sum(drinks, kcal))],
-    ['Borrachera máxima media', pctText(Math.round(sum(nights, (n) => toPct(peakBac(n.drinks, bodyOf(n)), bodyOf(n))) / nights.length))],
+    ['Borrachera máxima media', pctText(Math.round(sum(nights, (n) => peakPct(n.drinks, bodyOf(n))) / nights.length))],
     ['Vasos de agua por noche', nf(sum(nights, (n) => n.waters.length) / nights.length, 1)],
+    ['Tentempiés por noche', nf(sum(nights, (n) => n.snacks.length) / nights.length, 1)], ['Pitis por noche', nf(sum(nights, (n) => n.smokes.length) / nights.length, 1)],
     ['Resaca media (0 a 4)', rated.length ? nf(mean(rated), 1) : 'Sin datos'],
   ];
   const { unit, list } = buckets(nights);

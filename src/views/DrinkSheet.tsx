@@ -1,6 +1,6 @@
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { grams, kcal, rise, toPct } from '@/core/alcohol.js';
+import { grams, kcal, pctOf } from '@/core/alcohol.js';
 import { COCKTAILS, KINDS, LEVELS, MAX_ICE, MIXERS, PRESETS, describe, loadOf, recipe, setExtras, sizesFor } from '@/core/catalog.js';
 import { cleanExtra, lastEvent } from '@/core/store.js';
 import { Button } from '@/components/ui/button';
@@ -162,7 +162,7 @@ export function DrinkSheet({ open, night, drink: d, onClose }: { open: boolean; 
         <div key={d.kind + d.mixer} className="animate-in duration-500 ease-out-expo fade-in zoom-in-75"><Glass d={d} className="w-[58px]" /></div>
         <div>
           <DrawerTitle className="text-current">{describe(d)}</DrawerTitle>
-          <DrawerDescription className="mt-1"><b>{nf(kcal(d))}</b> kcal, <b>{nf(grams(d), 1)}</b> g de alcohol, <b>+{toPct(rise(d, p), p)}%</b></DrawerDescription>
+          <DrawerDescription className="mt-1"><b>{nf(kcal(d))}</b> kcal, <b>{nf(grams(d), 1)}</b> g de alcohol, <b>+{pctOf(d, p)}%</b></DrawerDescription>
         </div>
       </DrawerHeader>
     } footer={

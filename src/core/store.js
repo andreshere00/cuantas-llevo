@@ -3,6 +3,8 @@ import { BODY, FACTORS, HABITS } from './alcohol.js';
 
 const KEY = 'cuantas-llevo:v1';
 const HOUR = 3600e3;
+/** Lo que se apunta solo con su hora: agua, tentempiés y pitis. */
+export const MOMENTS = ['waters', 'snacks', 'smokes'];
 export const AUTO_CLOSE = 8 * HOUR;
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -60,10 +62,10 @@ function cleanHow(h) {
 function cleanNight(n) {
   if (!n || !Array.isArray(n.drinks)) return null;
   const drinks = n.drinks.map(cleanDrink).filter(Boolean).sort((a, b) => a.t - b.t);
-  const waters = (Array.isArray(n.waters) ? n.waters : []).map((w) => num(w, 1, 8e15, null)).filter(Boolean).sort((a, b) => a - b);
-  if (!drinks.length && !waters.length) return null;
+  const extras = Object.fromEntries(MOMENTS.map((k) => [k, (Array.isArray(n[k]) ? n[k] : []).map((t) => num(t, 1, 8e15, null)).filter(Boolean).sort((a, b) => a - b)]));
+  if (!drinks.length && MOMENTS.every((k) => !extras[k].length)) return null;
   const hangover = num(n.hangover, 0, HANGOVERS.length - 1, null);
-  return { id: id(n.id), drinks, waters, end: num(n.end, 1, 8e15, null), how: cleanHow(n.how), hangover: hangover === null ? null : Math.round(hangover) };
+  return { id: id(n.id), drinks, ...extras, end: num(n.end, 1, 8e15, null), how: cleanHow(n.how), hangover: hangover === null ? null : Math.round(hangover) };
 }
 
 export function clean(raw) {
@@ -85,7 +87,7 @@ export function clean(raw) {
   };
 }
 
-export const events = (n) => [...n.drinks.map((d) => d.t), ...n.waters];
+export const events = (n) => [...n.drinks.map((d) => d.t), ...MOMENTS.flatMap((k) => n[k])];
 export const nightStart = (n) => Math.min(...events(n));
 export const lastEvent = (n) => Math.max(...events(n));
 
@@ -186,7 +188,9 @@ export function demo(now = Date.now()) {
     const waters = Array.from({ length: Math.floor(r() * (n + 1)) }, (_, i) => d.getTime() + (i + 1) * 0.6 * HOUR);
     const how = { food: pick(['poco', 'normal', 'normal', 'mucho']), sleep: pick(['poco', 'normal', 'normal']) };
     const hangover = Math.min(4, Math.max(0, Math.round(n * 0.55 - waters.length * 0.4 + r() * 1.2 - 0.6)));
-    nights.push({ id: `demo${back}`, drinks, waters, end: t, how, hangover });
+    const snacks = r() < 0.5 ? [d.getTime() + 1.2 * HOUR] : [];
+    const smokes = r() < 0.4 ? Array.from({ length: 1 + Math.floor(r() * 5) }, (_, i) => d.getTime() + (i + 1) * 0.55 * HOUR) : [];
+    nights.push({ id: `demo${back}`, drinks, waters, snacks, smokes, end: t, how, hangover });
   }
   nights.forEach((n) => n.drinks.forEach((d) => {
     if (d.type === 'birra') d.ml = { cerveza: 200, tinto: 150, blanco: 150 }[d.kind];

@@ -1,6 +1,6 @@
-import { ChevronRight, Droplet } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { bacAt, toPct } from '@/core/alcohol.js';
+import { bacAt, pctAt } from '@/core/alcohol.js';
 import { COCKTAILS, KINDS, PRESETS, TYPES, describe, recipe } from '@/core/catalog.js';
 import { carried, lastTime, spread } from '@/core/store.js';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { DrawerFooter } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { HOUR, capital, hhmm, nf, pctText, plural } from '@/lib/format';
-import { S, addMany, batchMin, bodyNow, type Kind } from '@/lib/state';
-import { Choices, Field, Fine, Glass, Stepper } from '@/parts';
+import { HOUR, capital, countsText, hhmm, nf, pctText, plural } from '@/lib/format';
+import { S, addMany, batchMin, bodyNow, spreadMoments, type Counts, type Kind } from '@/lib/state';
+import { Choices, Field, Fine, Glass, MOMENT_UI, Stepper } from '@/parts';
 import { Sheet } from './Sheet';
 
 const MAX = 20;
@@ -41,10 +41,11 @@ export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const drinkRow = (d: any) => row(`${d.type}-${d.kind}-${d.ml}`, describe(d), <Glass d={d} className="w-8" />);
   const picked = list.map(([, main, more]) => [...main, ...more].flatMap((d) => Array.from({ length: counts[`${d.type}-${d.kind}-${d.ml}`] ?? 0 }, () => d)));
   const total = picked.flat().length;
-  const waters = counts.agua ?? 0;
+  const extra: Counts = { waters: counts.waters ?? 0, snacks: counts.snacks ?? 0, smokes: counts.smokes ?? 0 };
+  const most = Math.max(...Object.values(extra));
   const now = Date.now();
   const end = when.to ? lastTime(when.to, now) : now;
-  const from = when.together ? end : when.from ? lastTime(when.from, end) : end - (total || waters) * PACE;
+  const from = when.together ? end : when.from ? lastTime(when.from, end) : end - (total || most) * PACE;
   const min = batchMin();
   const start = Math.min(end, Math.max(from, min));
   const clash = end < min;
@@ -55,13 +56,16 @@ export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
     <div className="min-w-0"><Label htmlFor={id} className="mb-1 leading-normal font-semibold">{text}</Label>
       <Input id={id} type="time" value={hhmm(value)} aria-invalid={clash} aria-describedby="b-when" className="appearance-none text-center tiny:px-1 tiny:text-base tiny:[&::-webkit-calendar-picker-indicator]:hidden font-semibold tabular-nums dark:[color-scheme:dark]" onChange={(e) => { if (e.target.value) set(e.target.value); }} /></div>
   );
-  const bac = bacAt([...carried(S(), now), ...drinks], now, S().profile);
-  const what = [total && plural(total, 'bebida', 'bebidas'), waters && plural(waters, 'agua', 'aguas')].filter(Boolean).join(' y ');
+  const pool = [...carried(S(), now), ...drinks];
+  const mine = bodyNow();
+  const body = { ...mine, snacks: [...mine.snacks, ...spreadMoments(extra.snacks, start, end)], smokes: [...mine.smokes, ...spreadMoments(extra.smokes, start, end)] };
+  const bac = bacAt(pool, now, body);
+  const what = [total && plural(total, 'bebida', 'bebidas'), countsText(extra)].filter(Boolean).join(', ');
   return (
     <Sheet open={open} onClose={onClose} title="Apuntar varias" footer={
       <DrawerFooter className="flex-col gap-2">
-        {total > 0 && <p className="text-center text-sm" aria-live="polite">Ahora irías por el <b>{pctText(toPct(bac, bodyNow()))}</b>, con {nf(bac, 2)} g/L</p>}
-        <Button size="lg" className="w-full" disabled={!what || clash} onClick={() => { onClose(); addMany(drinks, waters, start, end); }}>{what ? `Apuntar ${what}` : 'Suma lo que has bebido'}</Button>
+        {total > 0 && <p className="text-center text-sm" aria-live="polite">Ahora irías por el <b>{pctText(pctAt(pool, now, body))}</b>, con {nf(bac, 2)} g/L</p>}
+        <Button size="lg" className="w-full" disabled={!what || clash} onClick={() => { onClose(); addMany(drinks, extra, start, end); }}>{what ? `Apuntar ${what}` : 'Suma lo que has bebido'}</Button>
       </DrawerFooter>
     }>
       <Field label="¿Entre qué horas?">
@@ -71,7 +75,7 @@ export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
         <Choices label="Ritmo" grid={2} className="[&_button]:px-1 [&_button]:text-[.8125rem] [&_button]:tracking-normal" value={when.together ? 'juntas' : when.from ? null : 'ritmo'} onChange={(v) => setWhen({ from: '', to: when.to, together: v === 'juntas' })} options={[['ritmo', 'Una cada 30 min'], ['juntas', 'Todas a la vez']]} />
         <div id="b-when" aria-live="polite"><Fine>{clash ? <b className="text-destructive">A esa hora ya tienes otra noche guardada, que acabó a las {hhmm(min - 60e3)}. Pon una hora posterior.</b>
-          : <>{from < min && `La noche anterior acabó a las ${hhmm(min - 60e3)}, así que se cuentan desde ahí. `}{!total && !waters && !when.from && !when.together ? 'Si no pones hora, contamos una cada 30 minutos.' : end - start < 60e3 ? `Se apuntan todas a las ${hhmm(end)}.` : gap ? `La primera a las ${hhmm(start)} y luego una cada ${every}.` : 'Se reparten entre esas dos horas.'} Luego puedes cambiar cada una en el registro.</>}</Fine></div>
+          : <>{from < min && `La noche anterior acabó a las ${hhmm(min - 60e3)}, así que se cuentan desde ahí. `}{!total && !most && !when.from && !when.together ? 'Si no pones hora, contamos una cada 30 minutos.' : end - start < 60e3 ? `Se apuntan todas a las ${hhmm(end)}.` : gap ? `La primera a las ${hhmm(start)} y luego una cada ${every}.` : 'Se reparten entre esas dos horas.'} Luego puedes cambiar cada una en el registro.</>}</Fine></div>
       </Field>
       {list.map(([t, main, more]) => (
         <section key={t} aria-label={TYPES[t].label}>
@@ -83,8 +87,8 @@ export function BatchSheet({ open, onClose }: { open: boolean; onClose: () => vo
           </Collapsible>
         </section>
       ))}
-      <h3 className="mt-6 mb-1 text-lg">Agua</h3>
-      <ul>{row('agua', 'Vaso de agua', <Droplet className="h-7 w-8 shrink-0 text-muted-foreground" />)}</ul>
+      <h3 className="mt-6 mb-1 text-lg">Y además</h3>
+      <ul className="divide-y">{Object.entries(MOMENT_UI).map(([k, { icon: Icon, name }]) => row(k, k === 'waters' ? 'Vaso de agua' : name, <Icon className="h-7 w-8 shrink-0 text-muted-foreground" />))}</ul>
     </Sheet>
   );
 }

@@ -1,16 +1,16 @@
-import { ChevronRight, Droplet, ListPlus, Moon, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
+import { ChevronRight, ListPlus, Moon, Plus, Redo2, RotateCcw, Share2, SlidersHorizontal, Undo2, User } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
-import { HABITS, MAX_PCT, clearAt, factorOf } from '@/core/alcohol.js';
+import { HABITS, MAX_PCT, SNACK, clearAt, factorOf, smokeBy } from '@/core/alcohol.js';
 import { discoBall, garland, lights } from '@/core/art.js';
 import { TYPES } from '@/core/catalog.js';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { ORDER, breakdown, count, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
-import { S, bodyNow, canRedo, canUndo, current, ensureNight, hangoverDue, howNow, openNight, redo, undo, undoable, type Drink, type Kind, type Night } from '@/lib/state';
+import { ORDER, breakdown, count, countsText, effectText, fmtDay, hhmm, howText, nf, nightDay, pctText, plural, waterText } from '@/lib/format';
+import { S, bodyNow, canRedo, canUndo, current, ensureNight, hangoverDue, howNow, openNight, redo, undo, undoable, type Drink, type Kind, type Moment, type Night } from '@/lib/state';
 import { cn } from '@/lib/utils';
-import { Art, Glass, Lemon, LogList } from '@/parts';
+import { Art, Glass, Lemon, LogList, MOMENT_UI } from '@/parts';
 
 const WAVE = 'M0 12q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V24H0Z';
 const ball = discoBall();
@@ -20,7 +20,6 @@ const flow = 'transition-transform duration-1000 ease-out-expo';
 /** Deshacer, rehacer, empezar de nuevo y ajustes, juntos arriba a la derecha. */
 function Tools({ onSettings }: { onSettings: () => void }) {
   const n = openNight();
-  const glasses = n?.waters.length ?? 0;
   const restart = () => undoable('Noche a cero', () => { S().nights.splice(S().nights.indexOf(n!), 1); });
   return (
     <div role="group" aria-label="Correcciones y ajustes" className="grid shrink-0 grid-cols-2 rounded-3xl bg-secondary text-secondary-foreground shadow-chip short:-mt-3.5 short:[&>button]:size-11">
@@ -31,7 +30,7 @@ function Tools({ onSettings }: { onSettings: () => void }) {
         {n && (
           <AlertDialogContent size="sm" className="rounded-[22px] border-0 shadow-lift">
             <AlertDialogHeader><AlertDialogTitle className="font-title text-2xl">¿Empezar de nuevo?</AlertDialogTitle>
-              <AlertDialogDescription>Se borra lo de esta noche: {[n.drinks.length && breakdown(n), glasses && plural(glasses, 'vaso de agua', 'vasos de agua')].filter(Boolean).join(', ')}. Tu historial se queda como está.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogDescription>Se borra lo de esta noche: {[n.drinks.length && breakdown(n), countsText({ waters: n.waters.length, snacks: n.snacks.length, smokes: n.smokes.length })].filter(Boolean).join(', ')}. Tu historial se queda como está.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel variant="secondary">Cancelar</AlertDialogCancel><AlertDialogAction onClick={restart}>Borrar</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         )}
@@ -73,7 +72,7 @@ function Tank({ onSettings }: { onSettings: () => void }) {
       </div>
       <div className={cn('tank-float pointer-events-none absolute inset-0', flow)}>
         <p className="absolute bottom-[calc(100%+26px)] left-5 short:bottom-[calc(100%+12px)] flex max-w-[calc(100%-176px)] flex-wrap items-baseline gap-x-2 text-base leading-[1.1] font-semibold tiny:max-w-[calc(100%-156px)]">
-          <strong className="text-[2.625rem] leading-none font-extrabold tracking-[-.03em] short:text-4xl">{pctText(pct)}</strong>de borrachera
+          <strong className="text-[2.625rem] leading-none font-extrabold tracking-[-.03em] short:text-3xl">{pctText(pct)}</strong>de borrachera
         </p>
         <div className="absolute right-[52px] bottom-[calc(100%-34px)] w-[104px] drop-shadow-[0_6px_8px_rgb(8_21_48/.35)] short:w-[84px]">
           <div className="animate-in [animation-duration:3.6s] ease-in-out repeat-infinite direction-alternate slide-in-from-bottom-2 spin-in-6">
@@ -88,7 +87,7 @@ function Tank({ onSettings }: { onSettings: () => void }) {
         </h1>
         <Tools onSettings={onSettings} />
       </header>
-      <Card ref={facts} className="absolute inset-x-4 bottom-3.5 mr-11 gap-0 rounded-[18px] px-3.5 py-3 text-[.8125rem] leading-[1.45] [&_.lead]:text-[1.0625rem] [&_.lead]:leading-[1.3] [&_.lead]:font-bold [&_a]:font-bold [&_a]:underline">
+      <Card ref={facts} className="absolute inset-x-4 bottom-3.5 mr-11 short:mr-0 short:[&_.lead]:text-[.9375rem] gap-0 rounded-[18px] px-3.5 py-3 text-[.8125rem] leading-[1.45] [&_.lead]:text-[1.0625rem] [&_.lead]:leading-[1.3] [&_.lead]:font-bold [&_a]:font-bold [&_a]:underline">
         {!total && pct === 0 ? <p className="lead">Toca abajo lo que te acabas de pedir y ya está apuntado.</p> : <>
           <p className="lead">{nf(bac, 2)} g/L en sangre{kcal ? `, ${nf(kcal)} kcal` : ''}</p>
           <p>{strong ? <>Vas fuerte: agua, comida y vuelve con alguien. Si alguien no responde, <a href="tel:112">llama al 112</a>. Si</>
@@ -103,14 +102,14 @@ const TINT = { copa: 'bg-lime-cream', birra: 'bg-sand', chupito: 'bg-slate-grey'
 export function Adders({ onAdd }: { onAdd: (t: Kind) => void }) {
   const n = openNight();
   return (
-    <div role="group" aria-label="Apuntar una bebida" className="grid animate-in grid-cols-3 gap-2 px-3 pt-2.5 pb-0.5 duration-500 ease-out-expo fade-in slide-in-from-bottom-8">
+    <div role="group" aria-label="Apuntar una bebida" className="grid animate-in grid-cols-3 gap-2 px-3 pt-2 pb-0.5 duration-500 ease-out-expo fade-in slide-in-from-bottom-8">
       {ORDER.map((t) => {
         const c = count(n, t);
         return (
           <Button key={t} onClick={() => onAdd(t)} aria-label={`Apuntar ${TYPES[t].one}. Llevas ${c}`}
-            className={cn('h-24 flex-col justify-between gap-0 rounded-[18px] px-1.5 pt-2.5 pb-[9px] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/.55),0_2px_4px_rgb(4_11_28/.4),0_8px_18px_rgb(4_11_28/.35)] active:scale-[.96] active:shadow-[inset_0_2px_5px_rgb(8_21_48/.3)]', TINT[t], t === 'copa' && 'hover:bg-lime-cream', t === 'birra' && 'hover:bg-sand', t === 'chupito' && 'hover:bg-slate-grey')}>
+            className={cn('h-24 short:h-[76px] short:pt-1.5 short:pb-1.5 short:[&_b]:text-[2rem] flex-col justify-between gap-0 rounded-[18px] px-1.5 pt-2.5 pb-[9px] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/.55),0_2px_4px_rgb(4_11_28/.4),0_8px_18px_rgb(4_11_28/.35)] active:scale-[.96] active:shadow-[inset_0_2px_5px_rgb(8_21_48/.3)]', TINT[t], t === 'copa' && 'hover:bg-lime-cream', t === 'birra' && 'hover:bg-sand', t === 'chupito' && 'hover:bg-slate-grey')}>
             <span className="flex items-center justify-center gap-2">
-              <Glass d={{ type: t, ...S().last[t] }} className="[&>svg]:h-[46px]! [&>svg]:w-auto! tiny:[&>svg]:h-[38px]!" />
+              <Glass d={{ type: t, ...S().last[t] }} className="[&>svg]:h-[46px]! [&>svg]:w-auto! short:[&>svg]:h-[36px]!" />
               <b key={c} className="animate-in text-[2.5rem] leading-none font-black duration-400 ease-out-expo zoom-in-150 tiny:text-[2rem]">{c}</b>
             </span>
             <span className="flex items-center gap-0.5 text-[.8125rem] font-bold tracking-normal tiny:text-xs"><Plus className="size-[17px] stroke-[3.4] tiny:size-[13px]" />{TYPES[t].label}</span>
@@ -121,13 +120,29 @@ export function Adders({ onAdd }: { onAdd: (t: Kind) => void }) {
   );
 }
 
-export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onBatch: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
+const TOAST: Record<Moment, () => string> = {
+  waters: () => `Agua: llevas ${plural(openNight()!.waters.length, 'vaso', 'vasos')}`,
+  snacks: () => 'Tentempié apuntado',
+  smokes: () => `Piti: llevas ${openNight()!.smokes.length}`,
+};
+/** Fila fija sobre los contadores: varias de golpe y lo que se apunta con un toque. */
+export function Quick({ onBatch }: { onBatch: () => void }) {
+  const add = (k: Moment) => undoable(TOAST[k], () => { ensureNight()[k].push(Date.now()); });
+  return (
+    <div role="group" aria-label="Apuntar más cosas" className="flex gap-2 px-3 pt-2.5 tiny:gap-1.5">
+      <Button className="h-12 min-w-0 flex-1 gap-2 rounded-2xl bg-jasmine px-2 font-bold text-ink hover:bg-jasmine tiny:text-[.8125rem] tiny:tracking-normal" onClick={onBatch}><ListPlus />Apuntar varias</Button>
+      {(Object.keys(MOMENT_UI) as Moment[]).map((k) => {
+        const { icon: Icon, name } = MOMENT_UI[k];
+        return <Button key={k} variant="secondary" aria-label={`Apuntar ${name.toLowerCase()}`} className="h-12 w-14 flex-col gap-0.5 rounded-2xl px-0 text-[.6875rem] leading-none font-bold tracking-normal tiny:w-11" onClick={() => add(k)}><Icon />{k === 'snacks' ? 'Picar' : name}</Button>;
+      })}
+    </div>
+  );
+}
+
+export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
   const n = openNight();
   const { strong } = current();
   const p = S().profile;
-  const water = () => {
-    undoable(`Agua: llevas ${plural((n?.waters.length ?? 0) + 1, 'vaso', 'vasos')}`, () => { ensureNight().waters.push(Date.now()); });
-  };
   const how = howNow();
   const due = hangoverDue();
   const drinks = n?.drinks.length ?? 0;
@@ -149,9 +164,7 @@ export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, 
         <div className="mb-3.5 flex items-center">
           <h2 className="mr-auto">Registro</h2>
           {!!n?.drinks.length && <Button variant="ghost" className="px-2.5" onClick={() => onShare(n)}><Share2 /><span className="tiny:sr-only">Compartir</span></Button>}
-          <Button variant="ghost" className="px-2.5" onClick={water}><Droplet />Un agua</Button>
         </div>
-        <Button variant="secondary" className="mb-3 w-full" onClick={onBatch}><ListPlus />Apuntar varias de golpe</Button>
         {strong && (
           <Card role="note" className="mb-3 animate-in gap-1.5 rounded-2xl bg-jasmine px-4 py-3.5 text-ink duration-500 ease-out-expo fade-in zoom-in-95">
             <p><strong>Vas fuerte.</strong> Para un rato, bebe agua y come algo. No vuelvas a casa por tu cuenta.</p>
@@ -171,6 +184,8 @@ export default function Night({ onSettings, onBatch, onHow, onHangover, onEdit, 
             <p className="flex items-baseline justify-between gap-3"><b>Agua: {waterText(glasses)}</b>{drinks > 0 && <span className="text-[.8125rem] text-muted-foreground">{glasses} de {drinks}</span>}</p>
             {drinks > 0 && <Progress aria-label="Vasos de agua por bebida" value={Math.min(100, (glasses / drinks) * 100)} />}
             <p className="text-[.8125rem] text-muted-foreground">{left > 0 ? `Te ${left === 1 ? 'falta 1 vaso' : `faltan ${left} vasos`} para ir a uno por bebida.` : 'Vas a un vaso o más por bebida.'} Ayuda con la sed y la resaca, pero no baja el alcohol.</p>
+            {n.snacks.length > 0 && <p className="text-[.8125rem] text-muted-foreground"><b className="text-foreground">{plural(n.snacks.length, 'tentempié', 'tentempiés')}.</b> Lo que bebes desde media hora antes hasta 2 h después te sube {effectText(SNACK.by)}. Los g/L no bajan.</p>}
+            {n.smokes.length > 0 && <p className="text-[.8125rem] text-muted-foreground"><b className="text-foreground">{plural(n.smokes.length, 'piti', 'pitis')}.</b> {smokeBy(Date.now(), n) > 1 ? `Los de las últimas 2 h te suben ${effectText(smokeBy(Date.now(), n))}. ` : ''}Fumar bebiendo también se asocia a peor resaca.</p>}
           </Card>
         )}
         {n ? <>

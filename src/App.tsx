@@ -13,7 +13,7 @@ import { DrinkSheet } from '@/views/DrinkSheet';
 import { HangoverSheet } from '@/views/HangoverSheet';
 import { History } from '@/views/History';
 import { HowSheet } from '@/views/HowSheet';
-import Night, { Adders } from '@/views/Night';
+import Night, { Adders, Quick } from '@/views/Night';
 import { SettingsSheet } from '@/views/SettingsSheet';
 import { ShareSheet } from '@/views/ShareSheet';
 
@@ -60,7 +60,7 @@ export default function App() {
       )}
       <div className="fixed inset-x-0 top-0 z-7 h-[env(safe-area-inset-top)] bg-french-blue dark:hidden" />
       <main className={cn('mx-auto max-w-[620px]', view === 'noche' ? 'pb-[calc(var(--dock)+84px)]' : 'pb-[calc(88px+env(safe-area-inset-bottom))]')}>
-        {view === 'noche' ? <Night onSettings={onSettings} onBatch={onBatch} onHow={onHow} onHangover={onHangover} onEdit={onEdit} onShare={onShare} /> : <>
+        {view === 'noche' ? <Night onSettings={onSettings} onHow={onHow} onHangover={onHangover} onEdit={onEdit} onShare={onShare} /> : <>
           <div className="pointer-events-none h-[calc(78px+env(safe-area-inset-top))] overflow-hidden pt-[env(safe-area-inset-top)]"><Art svg={LIGHTS} /></div>
           <Suspense fallback={<div className="min-h-svh" />}>
             {view === 'historial' && <History key="h" />}
@@ -72,7 +72,7 @@ export default function App() {
 
       <div className="dock dark fixed inset-x-0 bottom-0 z-5 rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/.16),0_-6px_24px_rgb(8_21_48/.22)]">
         <div className="mx-auto max-w-[620px]">
-          {view === 'noche' && <Adders onAdd={onAdd} />}
+          {view === 'noche' && <><Quick onBatch={onBatch} /><Adders onAdd={onAdd} /></>}
           <nav aria-label="Secciones" className="grid h-[60px] grid-cols-3">
             {TABS.map(([t, label, Icon]) => {
               const on = t === view || (t === 'historial' && !!id);

@@ -24,6 +24,14 @@ export const FACTORS = {
 };
 export const factorOf = (profile) => Object.entries(FACTORS).reduce((a, [k, f]) =>
   (k === 'period' && profile?.sex !== 'mujer' ? a : a * (f.options[profile?.how?.[k]]?.by ?? 1)), 1);
+/* Tentempié y pitis: cambian el porcentaje, nunca los g/L. Fuentes en el README.
+   Tentempié: 210 kcal bajaron un 25 % el pico en ayunas (Fisher 2020); aplicamos la mitad porque aquí ya se
+   parte de haber comido. Solo cuenta para lo que se bebe cerca: no quita lo que ya está en la sangre.
+   Pitis: los estudios se contradicen, así que suma poco y nunca resta. El tamaño es decisión nuestra. */
+export const SNACK = { by: 0.87, before: 0.5 * 3600e3, after: 2 * 3600e3 };
+export const SMOKE = { each: 0.02, max: 0.1, lasts: 2 * 3600e3 };
+export const snackBy = (d, body) => ((body?.snacks ?? []).some((s) => d.t >= s - SNACK.before && d.t <= s + SNACK.after) ? SNACK.by : 1);
+export const smokeBy = (t, body) => 1 + Math.min(SMOKE.max, SMOKE.each * (body?.smokes ?? []).filter((s) => s <= t && t < s + SMOKE.lasts).length);
 export const STRONG = 1.5; // g/L a partir de los que siempre se avisa, sea cual sea la costumbre
 export const BODY = { hombre: 0.68, mujer: 0.55, media: 0.61 };
 
@@ -53,45 +61,46 @@ export const rise = (d, profile) => grams(d) / (profile.kg * BODY[profile.sex]);
 
 const sorted = (drinks) => [...drinks].sort((a, b) => a.t - b.t);
 
-/** g/L en el momento t, contando cada bebida como absorbida al instante (peca de prudente). */
-export function bacAt(drinks, t, profile) {
-  let c = 0;
-  let last = null;
+/** g/L en el momento t, contando cada bebida como absorbida al instante (peca de prudente), y cuánto pesa el tentempié. */
+function walk(drinks, t, profile) {
+  let c = 0, last = null, sum = 0, eased = 0;
   for (const d of sorted(drinks)) {
     if (d.t > t) break;
     if (last !== null) c = Math.max(0, c - (BURN * (d.t - last)) / HOUR);
-    c += rise(d, profile);
+    if (c === 0) { sum = 0; eased = 0; } // lo ya eliminado no cuenta
+    const r = rise(d, profile);
+    c += r; sum += r; eased += r * snackBy(d, profile);
     last = d.t;
   }
-  return last === null ? 0 : Math.max(0, c - (BURN * (t - last)) / HOUR);
+  return { bac: last === null ? 0 : Math.max(0, c - (BURN * (t - last)) / HOUR), snack: sum ? eased / sum : 1 };
 }
-
-export const peakBac = (drinks, profile) =>
-  drinks.reduce((m, d) => Math.max(m, bacAt(drinks, d.t, profile)), 0);
+export const bacAt = (drinks, t, profile) => walk(drinks, t, profile).bac;
 
 export const fullOf = (profile) => (HABITS[profile?.habit]?.full ?? FULL) / factorOf(profile);
 export const toPct = (bac, profile) => Math.round((bac / fullOf(profile)) * 100);
+const rawPct = (drinks, t, body) => {
+  const { bac, snack } = walk(drinks, t, body);
+  return (bac * snack * smokeBy(t, body) * 100) / fullOf(body);
+};
+/** Porcentaje en el momento t, con todo: cuerpo, costumbre, cómo llegas, tentempiés y pitis. */
+export const pctAt = (drinks, t, body) => Math.round(rawPct(drinks, t, body));
+export const peakPct = (drinks, body) => drinks.reduce((m, d) => Math.max(m, pctAt(drinks, d.t, body)), 0);
+/** Lo que sube una bebida por sí sola. */
+export const pctOf = (d, body) => Math.round((rise(d, body) * snackBy(d, body) * 100) / fullOf(body));
+/** Ir fuerte: el tentempié no quita el aviso. */
+export const isStrong = (pct, bac, body, level) => (level ?? 0) >= 9 || bac >= STRONG || Math.max(pct, toPct(bac, body)) >= 75;
 export const pctText = (p) => (p > MAX_PCT ? `+${MAX_PCT}%` : `${p}%`);
 export const clearAt = (bac, t) => t + (bac / BURN) * HOUR;
 
-/** Puntos [t, %] para dibujar la curva: diente de sierra con un salto por bebida. */
-export function curve(drinks, end, profile) {
+/** Puntos [t, %] para dibujar la curva: un salto con cada bebida y cada piti, y bajada recta entre medias. */
+export function curve(drinks, end, body) {
   const list = sorted(drinks);
-  const pts = [];
-  list.forEach((d, i) => {
-    const before = bacAt(list.slice(0, i), d.t, profile);
-    if (before > 0 || i === 0) pts.push([d.t, (before / fullOf(profile)) * 100]);
-    else {
-      const prev = list[i - 1];
-      const zero = clearAt(bacAt(list.slice(0, i), prev.t, profile), prev.t);
-      pts.push([zero, 0], [d.t, 0]);
-    }
-    pts.push([d.t, (bacAt(list.slice(0, i + 1), d.t, profile) / fullOf(profile)) * 100]);
-  });
-  if (list.length) {
-    const last = list[list.length - 1].t;
-    const stop = Math.min(end, clearAt(bacAt(list, last, profile), last));
-    if (stop > last) pts.push([stop, (bacAt(list, stop, profile) / fullOf(profile)) * 100]);
-  }
-  return pts;
+  if (!list.length) return [];
+  const first = list[0].t;
+  const after = list[list.length - 1].t;
+  const zeros = list.map((d) => clearAt(bacAt(list, d.t, body), d.t)); // si antes llega otra bebida, sobra y no estorba
+  const stop = Math.max(after, Math.min(end, zeros[zeros.length - 1]));
+  const smokes = (body?.smokes ?? []).flatMap((s) => [s, s + SMOKE.lasts]);
+  const times = [...new Set([...list.map((d) => d.t), ...zeros, ...smokes, stop])].filter((t) => t >= first && t <= stop).sort((a, b) => a - b);
+  return times.flatMap((t) => [[t, rawPct(list, t - 1, body)], [t, rawPct(list, t, body)]]);
 }
