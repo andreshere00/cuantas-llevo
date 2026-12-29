@@ -1,11 +1,11 @@
-import { ChartColumn, List, Moon } from 'lucide-react';
+import { ChartColumn, Flag, List, Moon } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { garland } from '@/core/art.js';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { Confetti } from '@/confetti';
-import { addDrink, current, isDemo, setBusy, stopDemo, useApp, useHash, type Drink, type Kind, type Night as NightT } from '@/lib/state';
+import { addDrink, current, isDemo, openNight, setBusy, stopDemo, useApp, useHash, type Drink, type Kind, type Night as NightT } from '@/lib/state';
 import { cn } from '@/lib/utils';
 import { Art } from '@/parts';
 import { BatchSheet } from '@/views/BatchSheet';
@@ -13,7 +13,7 @@ import { DrinkSheet } from '@/views/DrinkSheet';
 import { HangoverSheet } from '@/views/HangoverSheet';
 import { History } from '@/views/History';
 import { HowSheet } from '@/views/HowSheet';
-import Night, { Adders, Quick } from '@/views/Night';
+import Night, { Adders, Quick, finishNight } from '@/views/Night';
 import { SettingsSheet } from '@/views/SettingsSheet';
 import { ShareSheet } from '@/views/ShareSheet';
 
@@ -73,7 +73,8 @@ export default function App() {
       <div className="dock dark fixed inset-x-0 bottom-0 z-5 rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/.16),0_-6px_24px_rgb(8_21_48/.22)]">
         <div className="mx-auto max-w-[620px]">
           {view === 'noche' && <><Quick onBatch={onBatch} /><Adders onAdd={onAdd} /></>}
-          <nav aria-label="Secciones" className="grid h-[60px] grid-cols-3">
+          <div className="flex h-[60px]">
+          <nav aria-label="Secciones" className="grid flex-1 grid-cols-3">
             {TABS.map(([t, label, Icon]) => {
               const on = t === view || (t === 'historial' && !!id);
               return (
@@ -84,6 +85,10 @@ export default function App() {
               );
             })}
           </nav>
+          {view === 'noche' && openNight() && (
+            <Button aria-label="Terminar la noche" className="mx-2 h-12 w-[78px] shrink-0 flex-col gap-0.5 self-center rounded-2xl bg-jasmine px-0 text-xs font-bold tracking-normal text-ink hover:bg-jasmine tiny:w-[68px]" onClick={finishNight}><Flag className="size-[22px]" />Terminar</Button>
+          )}
+          </div>
         </div>
       </div>
 

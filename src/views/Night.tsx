@@ -139,6 +139,13 @@ export function Quick({ onBatch }: { onBatch: () => void }) {
   );
 }
 
+export function finishNight() {
+  const n = openNight();
+  if (!n) return;
+  undoable('Noche guardada', () => { n.end = Date.now(); });
+  location.hash = `n/${n.id}`;
+}
+
 export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }: { onSettings: () => void; onHow: () => void; onHangover: (n: Night) => void; onEdit: (n: Night, d: Drink) => void; onShare: (n: Night) => void }) {
   const n = openNight();
   const { strong } = current();
@@ -148,10 +155,6 @@ export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }
   const drinks = n?.drinks.length ?? 0;
   const glasses = n?.waters.length ?? 0;
   const left = drinks - glasses;
-  const finish = () => {
-    undoable('Noche guardada', () => { n!.end = Date.now(); });
-    location.hash = `n/${n!.id}`;
-  };
   return (
     <>
       <Tank onSettings={onSettings} />
@@ -190,7 +193,6 @@ export default function Night({ onSettings, onHow, onHangover, onEdit, onShare }
         )}
         {n ? <>
           <LogList night={n} onEdit={onEdit} />
-          <Button variant="secondary" className="mt-4 w-full" onClick={finish}>Terminar la noche</Button>
         </> : <p className="max-w-[46ch] pt-1 pb-5 text-muted-foreground">Aquí saldrá cada bebida con su hora, sus calorías y lo tinkie winkie que ibas. Puedes tocarla para corregirla.</p>}
       </section>
     </>
