@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bacAt, clearAt, curve, grams, kcal, mixerMl, toPct } from '../js/alcohol.js';
+import { COCKTAILS, describe, loadOf, recipe, sizesFor } from '../js/catalog.js';
+import { autoClose, clean, demo, merge, openNight, themeAt } from '../js/store.js';
+import { shareText } from '../js/share.js';
+
+const H = 3600e3;
+const p = { kg: 75, sex: 'hombre' };
+const copa = (t = 0, o = {}) => ({ type: 'copa', kind: 'ginebra', ml: 50, mixer: 'cola', ice: 3, lemon: false, t, ...o });
+
+test('gramos y Widmark', () => {
+  assert.ok(Math.abs(grams(copa()) - 15.78) < 0.01);
+  assert.ok(Math.abs(bacAt([copa()], 0, p) - 0.309) < 0.001);
+  assert.equal(toPct(1), 50);
+});
+test('elimina con el tiempo y nunca baja de cero', () => {
+  assert.ok(Math.abs(bacAt([copa()], H, p) - 0.189) < 0.001);
+  assert.equal(bacAt([copa()], 10 * H, p), 0);
+  assert.ok(Math.abs(bacAt([copa(0), copa(20 * H)], 20 * H, p) - 0.309) < 0.001);
+  assert.equal(bacAt([], 5, p), 0);
+  assert.equal(bacAt([copa(10)], 5, p), 0);
+  const c = bacAt([copa()], 0, p);
+  assert.ok(bacAt([copa()], clearAt(c, 0) + 1, p) < 1e-6);
+});
+test('calorías: el hielo quita refresco y el zero no suma', () => {
+  assert.equal(mixerMl(copa()), 190);
+  assert.ok(kcal(copa(0, { ice: 0 })) > kcal(copa(0, { ice: 6 })));
+  assert.equal(kcal(copa(0, { mixer: 'zero' })), 112);
+  assert.equal(kcal(copa(0, { mixer: 'solo' })), 112);
+});
+test('la curva va hacia delante en el tiempo y no baja de cero', () => {
+  const pts = curve([copa(0), copa(H), copa(15 * H)], 16 * H, p);
+  pts.reduce((a, b) => (assert.ok(b[0] >= a[0]), b));
+  assert.ok(pts.every(([, y]) => y >= 0));
+});
+test('limpia datos hostiles', () => {
+  const s = clean({ profile: { kg: 'x', sex: 'constructor' }, nights: [
+    { id: '"><img>', drinks: [{ type: 'copa', kind: '__proto__', t: 5, ml: '<b>', level: 99, id: 'a"b' }, { type: 'zzz', t: 1 }, null] },
+    null, { drinks: [] }] });
+  assert.equal(s.nights.length, 1);
+  assert.equal(s.nights[0].drinks.length, 1);
+  assert.match(s.nights[0].id, /^[a-z0-9]+$/i);
+  assert.equal(s.nights[0].drinks[0].kind, 'ron');
+  assert.equal(s.nights[0].drinks[0].level, 10);
+  assert.equal(s.profile.sex, 'media');
+});
+test('cierra sola a las 8 h y no antes', () => {
+  const s = clean({ nights: [{ id: 'a', drinks: [copa(1)] }] });
+  assert.equal(autoClose(s, 7 * H), false);
+  assert.ok(openNight(s));
+  assert.equal(autoClose(s, 9 * H), true);
+  assert.equal(openNight(s), null);
+});
+test('importar no duplica noches', () => {
+  const s = demo(Date.UTC(2026, 11, 29));
+  assert.ok(s.nights.length > 8);
+  assert.equal(merge(s, JSON.parse(JSON.stringify(s))).added, 0);
+  assert.throws(() => merge(s, { hola: 1 }));
+});
+test('20 cócteles con receta coherente', () => {
+  assert.equal(Object.keys(COCKTAILS).length, 20);
+  for (const id of Object.keys(COCKTAILS)) {
+    const d = { type: 'copa', t: 0, ...recipe(id) };
+    assert.ok(grams(d) > 5 && grams(d) < 30, id);
+    assert.ok(kcal(d) > 90 && kcal(d) < 420, `${id} ${kcal(d)}`);
+    assert.equal(sizesFor('copa', id)[1][1], d.ml);
+    assert.equal(describe(d), COCKTAILS[id].name);
+  }
+  assert.equal(describe(copa(0, { kind: 'whisky' })), 'Whisky cola');
+});
+test('los extras sobreviven a guardar, importar y ocultar', () => {
+  const raw = { extras: [{ id: 'x_1', name: ' <b>Barraca</b> ', ml: 60, abv: 30, extra: 90, hidden: true }, { name: '' }],
+    nights: [{ id: 'n', drinks: [{ type: 'copa', kind: 'x_1', ml: 60, t: 5 }] }] };
+  const s = clean(JSON.parse(JSON.stringify(clean(raw))));
+  assert.equal(s.extras.length, 1);
+  assert.equal(s.nights[0].drinks[0].kind, 'x_1');
+  const m = merge(clean(null), raw);
+  assert.equal(m.state.nights[0].drinks[0].kind, 'x_1');
+  assert.ok(kcal(m.state.nights[0].drinks[0]) > 150);
+});
+test('la carga se reconoce en cubatas y cócteles', () => {
+  assert.deepEqual(sizesFor('copa', 'ron').map((s) => s[1]), [40, 50, 70, 100]);
+  for (const kind of ['ron', 'mojito', 'spritz']) {
+    sizesFor('copa', kind).forEach(([, ml], i) => assert.equal(loadOf({ kind, ml }), i));
+  }
+});
+test('tema según la hora, salvo que se elija uno', () => {
+  const at = (h) => new Date(2026, 5, 1, h);
+  assert.deepEqual([7, 8, 19, 20].map((h) => themeAt('auto', at(h))), ['dark', 'light', 'light', 'dark']);
+  assert.equal(themeAt('dark', at(12)), 'dark');
+  assert.equal(clean({ theme: 'raro' }).theme, 'auto');
+  assert.equal(clean({ theme: 'light' }).theme, 'light');
+});
+test('texto para compartir: solo lo elegido y tono serio si vas fuerte', () => {
+  const n = { open: true, total: 3, breakdown: '2 copas, 1 chupito', pct: '60%', level: 6, kcal: '500', strong: false };
+  assert.equal(shareText(n, { pct: true, level: true, kcal: true }, 'https://x.test/'), 'Llevo 3 esta noche: 2 copas, 1 chupito. Voy al 60% de borrachera y con un 6/10 de tinkie winkie. 500 kcal. ¿Y tú, cuántas llevas? https://x.test/');
+  const quiet = shareText({ ...n, strong: true }, {});
+  assert.ok(!/60%|kcal|tinkie/.test(quiet) && /no conduzca/.test(quiet));
+});
