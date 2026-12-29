@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { garland } from '@/core/art.js';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
+import { Safe, reloading } from '@/lib/chunks';
 import { Confetti } from '@/confetti';
 import { addDrink, current, isDemo, openNight, setBusy, stopDemo, useApp, useHash, type Drink, type Kind, type Night as NightT } from '@/lib/state';
 import { cn } from '@/lib/utils';
@@ -18,8 +19,10 @@ import { SettingsSheet } from '@/views/SettingsSheet';
 import { ShareSheet } from '@/views/ShareSheet';
 
 // Las gráficas pesan: se cargan aparte, solo al entrar.
-const Stats = lazy(() => import('@/views/Stats'));
-const Detail = lazy(() => import('@/views/Detail'));
+const loadStats = () => import('@/views/Stats');
+const loadDetail = () => import('@/views/Detail');
+const Stats = lazy(reloading(loadStats));
+const Detail = lazy(reloading(loadDetail));
 
 const TABS = [['noche', 'Esta noche', Moon], ['historial', 'Historial', List], ['datos', 'Estadísticas', ChartColumn]] as const;
 const LIGHTS = garland(['copa', 'birra', 'chupito', 'birra', 'copa', 'chupito', 'copa', 'birra', 'chupito', 'copa', 'birra', 'chupito']);
@@ -39,6 +42,8 @@ export default function App() {
   const show = (o: Omit<Open, 'key'>) => { toast.dismiss(); setWhat({ ...o, key: Date.now() }); setOpen(true); setBusy(true); };
   const close = () => { setOpen(false); setBusy(false); };
   useEffect(() => { scrollTo(0, 0); }, [hash]);
+  // Se traen enseguida: así ya están cuando hacen falta, aunque entre tanto se publique otra versión.
+  useEffect(() => { const t = setTimeout(() => { loadStats().catch(() => {}); loadDetail().catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
 
   const onEdit = (night: NightT, drink: Drink) => show({ sheet: 'drink', night, drink });
   const onShare = (night: NightT) => show({ sheet: 'share', night });
@@ -62,11 +67,11 @@ export default function App() {
       <main className={cn('mx-auto max-w-[620px]', view === 'noche' ? 'pb-[calc(var(--dock)+84px)]' : 'pb-[calc(88px+env(safe-area-inset-bottom))]')}>
         {view === 'noche' ? <Night onSettings={onSettings} onHow={onHow} onHangover={onHangover} onEdit={onEdit} onShare={onShare} /> : <>
           <div className="pointer-events-none h-[calc(78px+env(safe-area-inset-top))] overflow-hidden pt-[env(safe-area-inset-top)]"><Art svg={LIGHTS} /></div>
-          <Suspense fallback={<div className="min-h-svh" />}>
+          <Safe key={hash}><Suspense fallback={<div className="min-h-svh" />}>
             {view === 'historial' && <History key="h" />}
             {view === 'datos' && <Stats key="s" />}
             {view === 'detalle' && <Detail key={id} id={id!} onEdit={onEdit} onShare={onShare} onHangover={onHangover} />}
-          </Suspense>
+          </Suspense></Safe>
         </>}
       </main>
 
